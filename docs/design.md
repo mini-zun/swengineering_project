@@ -16,6 +16,13 @@
 - 제공 테마의 ‘테마 변경’ 버튼은 상단 우측으로 통일한다. 크기 조절 기능과 기존 저장 크기는 유지하고 조작 UI·여백을 축소한다.
 - 포스트잇 바로가기는 공간 탭 아래로 이동하고, 코르크 한 장 메모는 영역 확대 시 입력 영역도 확장한다. 세부 화면·인수 기준은 명세서 4·7절을 따른다.
 
+## 2026-12-02 공간 생성 테마 선택 · SCRUM-52
+
+- SpaceTabs는 공통 카탈로그에서 만든 themeOptions를 받아 새 공간 생성에만 테마 선택을 표시한다. 기본 선택은 basic이며 사용 불가 항목은 비활성화한다.
+- onCreate(name, themeId)를 App에 전달한다. App은 AVAILABLE_THEME_IDS를 검사하고 대기 메모를 처리한 뒤 createSpace와 setSpaceTheme 결과를 하나의 commit으로 저장한다. 기존 createSpace(data, name)의 기본 공간 생성 호출 계약은 유지한다.
+- 공간·테마 저장 실패도 메모리에는 같은 새 공간 ID로 유지한다. 생성 대화상자는 닫히고 공통 실패 안내·재시도를 사용한다. 재시도는 현재 상태를 저장하며 공간 생성 이벤트를 다시 실행하지 않는다.
+- 다른 테마로 생성해 레이아웃이 교체되면 새 내비게이션의 선택 공간 탭으로 초점을 복귀한다. 사용자 저장 형식과 공간·테마별 크기는 기존 계약을 따른다.
+
 ## 테마 ID
 
 | 디자인 | ID | 현재 상태 |
@@ -81,7 +88,7 @@ localStorage 키 `start.home.v1`, 내부 `version: 2`를 유지한다. 이번 �
 | `activeSpaceId` | 마지막 선택 공간. 저장된 ID가 없으면 생성 순서 첫 공간을 선택한다. |
 | `ddays` | 모든 공간 공통 디데이. |
 | `focus` | 기존 공통 집중 상태·기록. 세션에 원래 공간 ID를 유지한다. |
-| `spaceThemes[spaceId]` | 공간별 선택 테마. 기존 설정이 없으면 `basic`. 변경 목표는 새 공간 생성 창에서 선택한 테마를 공간과 함께 저장하는 것이다(기본 선택 `basic`, FR-02). 생성 시 선택 UI는 구현 변경 대상이다. |
+| `spaceThemes[spaceId]` | 공간별 선택 테마. 기존 설정이 없으면 `basic`. 새 공간 생성 창에서 선택한 테마를 공간과 함께 저장한다(기본 선택 `basic`, FR-02·SCRUM-52). |
 | `layout[themeId].spaces[spaceId].widgets[widgetId]` | 테마·공간별 위젯 크기. 기존 s·m·l과 `{ width, height }`를 지원한다. |
 | `layout[themeId].memo.view` | 기존 테마별 공통 메모 보기 방식. `sheet` 또는 `board`. 공간별 보기 방식으로 변경하지 않는다. |
 | `layout[themeId].memo.sizes[memoId]` | 기존 테마·메모별 개별 크기 s·m·l. 메모 고유 ID가 소속을 구분한다. |

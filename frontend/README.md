@@ -14,6 +14,14 @@ React 19 + Vite 8 + JavaScript 프로젝트입니다. npm과 기존 package-lock
 - 미니멀 페이퍼의 시계·문구 여백과 중복 추가 버튼, 감성의 문구 스크롤·빈 영역, 포스트잇 바로가기 위치, 코르크 메모 입력 영역 확장을 개선합니다.
 - 아래 메모 20개 제한과 타이머·이미지 등의 구현 제안값은 최종 정책 확정과 구분합니다. 미확정 사항은 명세서 8절을 참고하세요.
 
+## 새 공간 생성 시 테마 선택 (#36, SCRUM-52)
+
+새 공간 창에서 이름과 테마를 함께 선택합니다. 기본 선택은 현재 공간의 테마와 관계없이 미니멀 페이퍼입니다. 기존 테마 카탈로그를 재사용하며 실제 렌더러가 있는 테마만 선택할 수 있습니다.
+
+확인하면 새 공간과 선택 테마를 공통 저장 경로에서 한 번에 반영합니다. 저장 실패 시에도 새 공간·ID·이름·테마를 유지하고 하단의 저장 재시도로 최신 내용을 저장합니다. 취소하면 생성하지 않으며, 이름 오류는 입력과 선택한 테마를 유지합니다.
+
+테마 변경으로 레이아웃이 교체되면 생성 대화상자를 닫은 뒤 새 레이아웃의 선택 공간 탭으로 초점을 옮깁니다. 같은 레이아웃에서는 기존 대화상자 초점 복귀 규칙을 따릅니다. 자동 검사와 실제 브라우저 확인 범위는 docs/test-results.md에 기록합니다.
+
 ## 실행과 검사
 
 프로젝트 폴더(`frontend/`)에서 실행합니다. 검증 환경: Windows, Node v24.18.0, npm 11.16.0.
@@ -53,7 +61,7 @@ App이 공통 상태를 소유하고 `useQuotes`가 공간 ID별 문구 초안�
 
 | 컴포넌트 | 입력 | 변경 이벤트 / 책임 |
 |---|---|---|
-| components/spaces/SpaceTabs.jsx | spaces, activeSpaceId | onSelect(spaceId), onCreate(name), onRename(spaceId, name), onDelete(spaceId) |
+| components/spaces/SpaceTabs.jsx | spaces, activeSpaceId, themeOptions | onSelect(spaceId), onCreate(name, themeId), onRename(spaceId, name), onDelete(spaceId). 생성 시 이름·테마를 App에 전달 |
 | components/quote/Quote.jsx | 해당 공간 value, draft(null 또는 { content, error }) | onEdit(), onDraftChange(text), onSave(), onCancel(). App에서 공간 ID를 연결 |
 | hooks/useQuotes.js, state/quotes.js | App의 commit(updater), 공간 ID·내용 | 공간별 초안·수동 저장·실패 표시·재시도 성공 후 정리. 공간 삭제 시 초안 제거 |
 | layouts/BasicLayout.jsx | tabs, themeControl, quote, space, status, slots, widgetSizes | 기본 테마 배치·치수와 onWidgetSizeChange(widgetId, size). App에서 spaceId·themeId를 연결 |
