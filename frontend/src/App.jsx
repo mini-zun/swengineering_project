@@ -108,6 +108,7 @@ export default function App() {
     onWidgetSizeChange={(widgetId, size) => commit((current) => setWidgetSize(current, { spaceId: activeSpace.id, themeId, widgetId, size }))}
     slots={{
       links: <SiteLinks ref={linkInput} key={activeSpace.id} spaceId={activeSpace.id} links={activeSpace.links}
+        showAddTile={themeId !== 'basic'}
         onRetry={() => commit((current) => current)}
         onAdd={(spaceId, value) => dispatch({ type: 'link/add', spaceId, ...value })}
         onEdit={(spaceId, id, value) => dispatch({ type: 'link/edit', spaceId, id, ...value })}
