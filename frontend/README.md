@@ -287,6 +287,8 @@ App의 links·todos·timer 슬롯에 연결합니다. 각 컴포넌트는 독자
 
 공통 버튼·폼·대화상자는 components/productivity/components.css,
 각 기능은 SiteLinks.css·TodoList.css·FocusTimer.css로 나뉩니다.
+
+사이드바 코르크의 한 장 메모는 바깥 영역 높이에 맞춰 입력창이 늘거나 줄어듭니다. 모아 보기에서는 개별 s/m/l 높이를 유지하며 240px 기준 카드가 너비에 따라 줄바꿈합니다. 배치 규칙은 `SidebarCorkLayout.css` 안에 한정합니다(SCRUM-58 / #38). 선택 메모는 공간별 선택 필드 `spaces[].selectedMemoId`에 저장해 재접속 때 복원하며, 필드 없는 기존 데이터는 첫 메모를 표시합니다. 공통 호출부는 `useMemos(commit, themeId, data)`입니다. 실제 화면 검증 현황은 [검증 기록](../docs/test-results.md)의 SCRUM-58 절을 참고하세요.
 기본 팔레트는 미니멀 페이퍼(배경 #F7F6F3, 글자 #1C1C1A, 보조 #5E5D58, 테두리 #E2E0DA, 강조 #2456D6)입니다.
 테마는 --sc-text, --sc-muted, --sc-line, --sc-accent, --sc-surface 등의 변수를 재정의합니다.
 

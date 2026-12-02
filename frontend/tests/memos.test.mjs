@@ -4,7 +4,7 @@ import { createDefaultData, createSpace, deleteSpace } from '../src/state/spaces
 import { loadData, saveData, STORAGE_KEY } from '../src/storage/storage.js'
 import {
   MEMO_MAX_COUNT, MEMO_MAX_LENGTH, addMemo, applyMemoSave, deleteMemo, memoLabel, memoLayout, memoSize,
-  setMemoColor, setMemoSize, setMemoView, settleFailedDrafts, updateMemoContent,
+  selectMemo, setMemoColor, setMemoSize, setMemoView, settleFailedDrafts, updateMemoContent,
 } from '../src/state/memos.js'
 import { createMemoAutosave } from '../src/state/memoAutosave.js'
 
@@ -21,6 +21,38 @@ function twoSpaces() {
 }
 
 const memoOf = (data, spaceId, memoId) => data.spaces.find((space) => space.id === spaceId).memos.find((memo) => memo.id === memoId)
+
+test('공간별 선택 메모를 복원하고 선택 메모 삭제 시 이웃으로 이동하며 마지막 선택은 제거한다', () => {
+  let { data, a, b, memoA, memoB } = twoSpaces()
+  const added = addMemo(data, a)
+  data = selectMemo(added.data, a, added.memo.id)
+  assert.equal(data.spaces[0].selectedMemoId, added.memo.id)
+  assert.equal(data.spaces[1].selectedMemoId, undefined)
+  assert.throws(() => selectMemo(data, a, memoB), /메모를 찾을 수 없어요/)
+  const storage = memoryStorage()
+  assert.equal(saveData(data, storage).error, null)
+  assert.deepEqual(loadData(storage).data, data)
+  data = deleteMemo(data, a, added.memo.id)
+  assert.equal(data.spaces[0].selectedMemoId, memoA)
+  data = deleteMemo(data, a, memoA)
+  assert.equal(data.spaces[0].selectedMemoId, undefined)
+  assert.equal(data.spaces[1].id, b)
+  assert.equal(data.spaces[1].memos[0].id, memoB)
+})
+
+test('선택 정보가 없는 기존 데이터는 그대로 읽고 잘못된 선택 정보는 원본을 보호한다', () => {
+  const { data, memoB } = twoSpaces()
+  const storage = memoryStorage(JSON.stringify(data))
+  assert.deepEqual(loadData(storage).data, data)
+  for (const selectedMemoId of [null, 1, '', '없는 ID', memoB]) {
+    const broken = structuredClone(data)
+    broken.spaces[0].selectedMemoId = selectedMemoId
+    const raw = JSON.stringify(broken)
+    const source = memoryStorage(raw)
+    assert.match(loadData(source).error, /선택한 메모/)
+    assert.equal(source.raw, raw)
+  }
+})
 
 test('줄바꿈·공백·빈 내용·이모지·5,000자 메모를 그대로 저장하고 복원한다', () => {
   const { data: start, a, memoA } = twoSpaces()

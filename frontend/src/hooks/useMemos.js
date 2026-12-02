@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { createMemoAutosave } from '../state/memoAutosave.js'
-import { addMemo, applyMemoSave, deleteMemo, setMemoColor, setMemoSize, setMemoView, settleFailedDrafts, validateMemoContent } from '../state/memos.js'
+import { addMemo, applyMemoSave, deleteMemo, selectMemo, setMemoColor, setMemoSize, setMemoView, settleFailedDrafts, validateMemoContent } from '../state/memos.js'
 import { DEFAULT_THEME_ID } from '../state/themes.js'
 
 // 메모 로직(초안·자동 저장·선택 메모)을 표시 컴포넌트와 분리한다.
 // 테마가 새 표시 방식을 추가해도 이 훅은 그대로 쓴다.
 // commit(updater)는 App의 최신 데이터에 변경을 적용하고 저장 결과({ error })를 돌려준다.
-export function useMemos(commit, themeId = DEFAULT_THEME_ID) {
+export function useMemos(commit, themeId = DEFAULT_THEME_ID, data) {
   const commitRef = useRef(commit)
   useEffect(() => { commitRef.current = commit })
   // drafts[memoId] = { spaceId, content, status: 'pending' | 'failed' | 'invalid', error }
   const [drafts, setDrafts] = useState({})
-  const [selected, setSelected] = useState({})
 
   const [autosave] = useState(() => createMemoAutosave({
     save(job) {
@@ -44,8 +43,8 @@ export function useMemos(commit, themeId = DEFAULT_THEME_ID) {
 
   return {
     drafts,
-    selectedMemoId: (spaceId) => selected[spaceId],
-    select: (spaceId, memoId) => setSelected((previous) => ({ ...previous, [spaceId]: memoId })),
+    selectedMemoId: (spaceId) => data?.spaces.find((space) => space.id === spaceId)?.selectedMemoId,
+    select: (spaceId, memoId) => commitRef.current((current) => selectMemo(current, spaceId, memoId)),
     edit(spaceId, memoId, content) {
       try { validateMemoContent(content) }
       catch (failure) {
@@ -71,10 +70,10 @@ export function useMemos(commit, themeId = DEFAULT_THEME_ID) {
       autosave.flush()
     },
     add(spaceId, color) {
-      let memo
-      const result = commitRef.current((data) => { const added = addMemo(data, spaceId, color); memo = added.memo; return added.data })
-      setSelected((previous) => ({ ...previous, [spaceId]: memo.id }))
-      return result
+      return commitRef.current((data) => {
+        const added = addMemo(data, spaceId, color)
+        return selectMemo(added.data, spaceId, added.memo.id)
+      })
     },
     remove(spaceId, memoId) {
       autosave.cancel(memoId)

@@ -34,6 +34,8 @@ function validateData(data) {
         } else normalized[field].push(validateProductivityItem(field, item))
       }
     }
+    // 선택 항목이므로 이전 데이터는 그대로 읽는다. 다른 공간의 메모를 선택하지 못하게 한다.
+    if (space.selectedMemoId !== undefined && (typeof space.selectedMemoId !== 'string' || !space.memos.some((memo) => memo.id === space.selectedMemoId))) throw new Error('선택한 메모 정보가 올바르지 않아요.')
     spaces.push(normalized)
   }
   // layout은 선택 항목이라 기존 version 1 데이터도 그대로 읽힌다.

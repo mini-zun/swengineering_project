@@ -60,6 +60,8 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
     HTMLElement: window.HTMLElement, MutationObserver: window.MutationObserver,
     getComputedStyle: window.getComputedStyle.bind(window),
     ResizeObserver: class { observe() {} disconnect() {} },
+    // 테스트가 생성한 UUID만 통과시킨다. JSDOM에는 브라우저의 CSS.escape가 없다.
+    CSS: { escape(value) { assert.match(value, /^[a-zA-Z0-9_-]+$/); return value } },
     IS_REACT_ACT_ENVIRONMENT: true,
   }
   const previous = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
@@ -80,7 +82,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
   const click = async (node) => { assert.ok(node); await act(async () => { node.click() }) }
   const input = async (node, value) => {
     await act(async () => {
-      const prototype = node.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype
+      const prototype = Object.getPrototypeOf(node)
       Object.getOwnPropertyDescriptor(prototype, 'value').set.call(node, value)
       node.dispatchEvent(new window.Event('input', { bubbles: true }))
       node.dispatchEvent(new window.Event('change', { bubbles: true }))
@@ -117,6 +119,117 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
   }
   async function closeTheme() { await click(q('.theme-dialog .dialog-actions button')) }
   try {
+    await t.test('선택 메모 저장 실패는 선택과 초안을 유지하고 전체 재시도 뒤 재접속에서도 복원한다', async () => {
+      let { data, a } = fixture('sidebar-cork')
+      const added = addMemo(data, a)
+      data = setMemoView(added.data, 'sheet', 'sidebar-cork')
+      await mount(data)
+      const firstId = data.spaces[0].memos[0].id
+      await input(q('.memo-text'), '선택 직전 미저장 초안')
+      storage.fail = true
+      await click([...q('.memo-picker').querySelectorAll('button')].at(1))
+      assert.equal(q('.memo-text').id, `memo-${added.memo.id}`)
+      assert.ok(q('.memo-error').textContent.length > 0)
+      assert.deepEqual(storage.snapshot(), data)
+      await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+      storage.fail = false
+      await click(q('.save-status button'))
+      assert.equal(storage.snapshot().spaces[0].selectedMemoId, added.memo.id)
+      assert.equal(storage.snapshot().spaces[0].memos.find((memo) => memo.id === firstId).content, '선택 직전 미저장 초안')
+      await mount(null, storage)
+      assert.equal(q('.memo-text').id, `memo-${added.memo.id}`)
+      assert.equal(q('.memo-text').value, '')
+    })
+
+    await t.test('코르크의 여러 메모는 보기·영역 크기·테마·공간 전환 후에도 개별 설정과 독립 입력을 보존한다', async () => {
+      let { data, a } = fixture('sidebar-cork')
+      const firstId = data.spaces[0].memos[0].id
+      const added = addMemo(data, a)
+      const secondId = added.memo.id
+      data = updateMemoContent(added.data, a, secondId, '두 번째 메모')
+      data = setMemoSize(data, a, secondId, 'l', 'sidebar-cork')
+      data = setMemoView(data, 'sheet', 'sidebar-cork')
+      data = setWidgetSize(data, { spaceId: a, themeId: 'sidebar-cork', widgetId: 'memos', size: { width: 700, height: 650 } })
+      await mount(data)
+      const readCard = (id) => q(`#memo-${id}`).closest('.memo-card')
+      await input(q(`#memo-${firstId}`), '한글\n'.repeat(1250))
+      await click(button('모아 보기', q('.memo-views')))
+      assert.equal(q('.memo-widget').dataset.view, 'board')
+      assert.equal(q(`#memo-${firstId}`).value.length, 3750)
+      assert.equal(readCard(firstId).dataset.size, 's')
+      assert.equal(readCard(secondId).dataset.size, 'l')
+      await input(readCard(secondId).querySelector('.memo-size select'), 'm')
+      await click(readCard(secondId).querySelector('input[value="pink"]'))
+      await input(q(`#memo-${secondId}`), '')
+      await click(button('한 장', q('.memo-views')))
+      await click([...q('.memo-picker').querySelectorAll('button')].at(1))
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      assert.equal(q('.memo-text').value, '')
+      // 모의 DOM 치수로 이벤트→저장만 검사한다. 실제 입력 높이·줄바꿈 배치는 브라우저 검증 대상이다.
+      const widget = q('[data-widget="memos"]')
+      Object.defineProperty(widget.parentElement, 'clientWidth', { configurable: true, value: 1000 })
+      widget.parentElement.style.padding = '0px'
+      widget.getBoundingClientRect = () => ({ width: 700, height: 650 })
+      await act(async () => widget.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true })))
+      assert.equal(widgetSize(storage.snapshot(), a, 'memos', 'sidebar-cork').height, 700)
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      await selectSpace('검증 B')
+      await selectSpace('기본 공간')
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      await choose('basic')
+      await closeTheme()
+      await choose('sidebar-cork')
+      await closeTheme()
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      assert.equal(q('.memo-card').dataset.color, 'pink')
+      await click(button('모아 보기', q('.memo-views')))
+      const saved = storage.snapshot()
+      assert.equal(saved.spaces[0].memos[0].content, '한글\n'.repeat(1250))
+      assert.equal(saved.spaces[0].memos[1].content, '')
+      assert.equal(saved.spaces[0].memos[1].id, secondId)
+      assert.equal(readCard(firstId).dataset.size, 's')
+      assert.equal(readCard(secondId).dataset.size, 'm')
+      for (const id of themes.filter((id) => id !== 'sidebar-cork')) assert.deepEqual(saved.layout[id], data.layout[id])
+      await mount(null, storage)
+      assert.equal(q('.memo-widget').dataset.view, 'board')
+      assert.equal(readCard(secondId).dataset.color, 'pink')
+      assert.equal(q('[data-widget="memos"]').style.getPropertyValue('--widget-height'), '700px')
+      await click(button('한 장', q('.memo-views')))
+      assert.equal(q('.memo-text').id, `memo-${secondId}`, '재접속해도 두 번째 메모 선택을 복원한다')
+      await click(button('모아 보기', q('.memo-views')))
+      await click(button('삭제', readCard(secondId)))
+      assert.equal(window.document.querySelector(`#memo-${secondId}`), null)
+      assert.equal(q(`#memo-${firstId}`).value, '한글\n'.repeat(1250))
+      assert.equal(storage.snapshot().spaces[1].memos[0].content, data.spaces[1].memos[0].content)
+      assert.equal(storage.snapshot().spaces[0].selectedMemoId, firstId)
+    })
+
+    await t.test('코르크 메모의 5,000자 초안은 보기 전환·저장 실패·재시도에도 원래 ID와 크기를 유지한다', async () => {
+      let { data, a } = fixture('sidebar-cork')
+      const memoId = data.spaces[0].memos[0].id
+      data = setMemoView(data, 'sheet', 'sidebar-cork')
+      await mount(data)
+      const content = '가\n'.repeat(2500)
+      await input(q('.memo-text'), content)
+      storage.fail = true
+      await click(button('모아 보기', q('.memo-views')))
+      await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+      assert.equal(q('.memo-text').value, content)
+      assert.equal(q('.memo-status').dataset.state, 'failed')
+      assert.deepEqual(storage.snapshot(), data)
+      await click(button('한 장', q('.memo-views')))
+      assert.equal(q('.memo-text').id, `memo-${memoId}`)
+      storage.fail = false
+      await click(button('다시 저장', q('.memo-status')))
+      assert.equal(q('.memo-status').dataset.state, 'saved')
+      assert.equal(storage.snapshot().spaces[0].memos[0].content, content)
+      assert.equal(storage.snapshot().spaces[0].memos.length, 1)
+      assert.equal(storage.snapshot().layout['sidebar-cork'].memo.sizes[memoId], 's')
+      await mount(null, storage)
+      assert.equal(q('.memo-text').value, content)
+      assert.equal(q('.memo-text').id, `memo-${memoId}`)
+    })
+
     await t.test('30개 방향의 테마 전환에서 내용·설정·ID를 보존하고 재마운트로 선택을 복원한다', async () => {
       for (const from of themes) {
         for (const to of themes.filter((id) => id !== from)) {
