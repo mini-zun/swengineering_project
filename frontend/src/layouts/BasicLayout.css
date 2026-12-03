@@ -23,7 +23,7 @@
 .space-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .space-actions button { background: transparent; border-color: transparent; font-size: 12px; padding: 8px; min-height: 36px; color: var(--color-text-muted); }
 .space-actions button:first-child { border: 1px dashed var(--color-border-strong); border-radius: 999px; padding: 8px 12px; }
-.hero { padding: 56px 0 42px; text-align: center; }
+.hero { text-align: center; }
 .quote-card { margin: 14px auto 0; max-width: 640px; }
 .quote-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; color: var(--color-quote); }
 .quote-display { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -142,14 +142,12 @@ dialog p { overflow-wrap: anywhere; }
   .app-header { flex-wrap: wrap; }
   .space-navigation { flex-basis: 100%; }
   .brand { display: none; }
-  .hero { padding-top: 40px; }
 }
 @media (max-width: 640px) {
   .basic-layout { padding: 16px 20px 0; }
   .space-navigation { flex-wrap: wrap; gap: 8px; }
   .space-tabs { flex-basis: 100%; }
   .space-actions { margin-left: 5px; }
-  .hero { padding: 36px 0 30px; }
   .quote-text { font-size: 15px; }
   .support-grid { margin-top: 32px; }
   .basic-layout .sc-links-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
@@ -172,7 +170,8 @@ dialog p { overflow-wrap: anywhere; }
 /* 기본값만 축소한다. 저장된 픽셀 크기는 --widget-width/height가 우선한다.
    다른 제공 테마도 basic-layout을 재사용하므로 별도 루트 안에서 적용한다. */
 .minimal-paper-layout .hero { padding: 20px 0 16px; }
-.minimal-paper-layout .widget-clock { --widget-default-height: 190px; --clock-time-size: 88px; }
+/* 기본 높이에서도 88px 시각을 담도록 높이 맞춤 계산에 필요한 여백을 확보한다. */
+.minimal-paper-layout .widget-clock { --widget-default-height: 212px; --clock-time-size: 88px; }
 .minimal-paper-layout .widget-quote { margin-top: 4px; }
 .minimal-paper-layout .widget-links { margin-bottom: 20px; }
 .minimal-paper-layout .sc-links-empty { margin: 0; padding: 4px 0; font-size: 13px; color: var(--color-text-muted); }

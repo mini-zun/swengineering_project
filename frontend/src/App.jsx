@@ -9,7 +9,7 @@ import MemoWidget from './components/memos/MemoWidget.jsx'
 import { useMemos } from './hooks/useMemos.js'
 import { memoLayout } from './state/memos.js'
 import { WIDGET_LABELS, setWidgetSize, widgetSize } from './state/widgetSizes.js'
-import { setSpaceTheme } from './state/themes.js'
+import { DEFAULT_THEME_ID, setSpaceTheme } from './state/themes.js'
 import { themeName, themeOptions } from './themes/catalog.js'
 import { AVAILABLE_THEME_IDS, THEME_RENDERERS } from './themes/renderers.js'
 import { ThemeButton, ThemeDialog } from './components/themes/ThemePicker.jsx'
@@ -108,7 +108,7 @@ export default function App() {
     onWidgetSizeChange={(widgetId, size) => commit((current) => setWidgetSize(current, { spaceId: activeSpace.id, themeId, widgetId, size }))}
     slots={{
       links: <SiteLinks ref={linkInput} key={activeSpace.id} spaceId={activeSpace.id} links={activeSpace.links}
-        showAddTile={themeId !== 'basic'}
+        showAddTile={themeId !== DEFAULT_THEME_ID}
         onRetry={() => commit((current) => current)}
         onAdd={(spaceId, value) => dispatch({ type: 'link/add', spaceId, ...value })}
         onEdit={(spaceId, id, value) => dispatch({ type: 'link/edit', spaceId, id, ...value })}
