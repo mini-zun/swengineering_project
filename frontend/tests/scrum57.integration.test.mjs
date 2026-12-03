@@ -158,6 +158,42 @@ test('SCRUM-57 포스트잇 배치·저장 통합 (모의 DOM)', async (t) => {
       assert.equal(window.document.querySelectorAll('[data-widget]').length, 8)
     })
 
+    await t.test('많은 바로가기도 넓게 조절하고 기본 높이 밖 크기와 자동 높이를 저장·복원한다', async () => {
+      let { data, a } = fixture('postit-board')
+      data.spaces[0].links = []
+      for (let n = 0; n < 30; n++) data = changeProductivity(data, { type: 'link/add', spaceId: a, name: '긴 이름 한글😀 ' + n, url: 'https://example.org/' + n, now: 1000 })
+      data = setWidgetSize(data, { spaceId: a, themeId: 'postit-board', widgetId: 'timer', size: { width: 1100, height: 460 } })
+      await mount(data)
+      assert.equal(window.document.querySelectorAll('.pb-shortcuts .sc-site-anchor').length, 30)
+      assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'true')
+      const widget = q('[data-widget="links"]'), parent = widget.parentElement
+      // 모의 DOM에는 배치 엔진이 없어 조절 이벤트에 사용할 치수를 명시한다.
+      Object.defineProperty(parent, 'clientWidth', { configurable: true, value: 1576 })
+      parent.style.padding = '0px'
+      widget.getBoundingClientRect = () => ({ width: 1500, height: 380 })
+      const key = async (name) => act(async () => widget.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: name, shiftKey: true, bubbles: true, cancelable: true })))
+      await key('ArrowRight')
+      assert.deepEqual(widgetSize(storage.snapshot(), a, 'links', 'postit-board'), { width: 1550, height: 'auto' })
+      assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'false')
+      await mount(null, storage)
+      assert.equal(q('[data-widget="links"]').style.getPropertyValue('--widget-width'), '1550px')
+      assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'false')
+      assert.equal(q('[data-widget="timer"]').style.getPropertyValue('--widget-width'), '1100px')
+      await click(q('[data-widget="links"] .widget-size-reset'))
+      assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'true')
+      const resetWidget = q('[data-widget="links"]'), resetParent = resetWidget.parentElement
+      Object.defineProperty(resetParent, 'clientWidth', { configurable: true, value: 1576 })
+      resetParent.style.padding = '0px'
+      resetWidget.getBoundingClientRect = () => ({ width: 1500, height: 380 })
+      await act(async () => resetWidget.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true })))
+      assert.deepEqual(widgetSize(storage.snapshot(), a, 'links', 'postit-board'), { width: 'm', height: 430 })
+      await mount(null, storage)
+      assert.equal(q('[data-widget="links"]').style.getPropertyValue('--widget-height'), '430px')
+      assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'false')
+      assert.equal(storage.snapshot().spaces[0].links.length, 30)
+      assert.equal(window.document.querySelectorAll('[data-widget]').length, 8)
+    })
+
   } finally {
     await unmount()
     await server.close()

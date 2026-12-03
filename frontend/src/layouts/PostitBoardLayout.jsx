@@ -9,8 +9,8 @@ const LIMITS = {
   todos: { minWidth: 280, minHeight: 260, maxWidth: 1400, maxHeight: 1200 },
   memos: { minWidth: 280, minHeight: 280, maxWidth: 1400, maxHeight: 1200 },
   dday: { minWidth: 220, minHeight: 240, maxWidth: 1400, maxHeight: 1200 },
-  links: { minWidth: 280, minHeight: 200, maxWidth: 1400, maxHeight: 1200 },
-  timer: { minWidth: 280, minHeight: 260, maxWidth: 1400, maxHeight: 1200 },
+  links: { minWidth: 280, minHeight: 200, maxWidth: 1600, maxHeight: 1200 },
+  timer: { minWidth: 280, minHeight: 260, maxWidth: 1600, maxHeight: 1200 },
   calendar: { minWidth: 280, minHeight: 320, maxWidth: 1400, maxHeight: 1200 },
 }
 
@@ -33,7 +33,7 @@ export default function PostitBoardLayout({ tabs, themeControl, quote, space, st
     <div className="pb-navigation">{tabs}{themeControl}</div>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 포스트잇 보드</h1>
-      <section className="pb-shortcuts" aria-label="바로가기">
+      <section className="pb-shortcuts" aria-label="바로가기" data-default-size={(widgetSizes.links ?? 'm') === 'm'}>
         {widget('links', slots.links)}
       </section>
       <div className="pb-upper">
