@@ -78,6 +78,8 @@ export function TodoList({
   onDelete,
   onClearCompleted,
   onRetry,
+  selectedDate = null,
+  onClearDate,
   disabled = false,
 }) {
   const [filter, setFilter] = useState('all'),
@@ -89,6 +91,7 @@ export function TodoList({
     id = useId(),
     now = useNow({ unit: 1000 })
   const newInput = useRef(null)
+  const filterControls = useRef(null)
   // 초안 자체는 기존 컴포넌트가 소유한다. 테마 전환 경고에는 유무만 제공한다.
   useImperativeHandle(ref, () => ({ hasUnsubmittedInput: () => Boolean(content || dueDate || editing) }))
   const { error, busy, retryOnly, run } = useSaveAction(onRetry)
@@ -96,7 +99,7 @@ export function TodoList({
     done = items.filter((t) => t.done).length,
     today = dateKey(new Date(now))
   const visible = items.filter(
-    (t) => filter === 'all' || (filter === 'done' ? t.done : !t.done),
+    (t) => (!selectedDate || t.dueDate === selectedDate) && (filter === 'all' || (filter === 'done' ? t.done : !t.done)),
   )
   async function add(e) {
     e.preventDefault()
@@ -129,7 +132,7 @@ export function TodoList({
         />
       </div>
       <div className="sc-todo-toolbar">
-        <div className="sc-segmented" role="group" aria-label="할 일 필터">
+        <div ref={filterControls} className="sc-segmented" role="group" aria-label="할 일 필터">
           {[
             ['all', '전체'],
             ['open', '진행 중'],
@@ -153,6 +156,14 @@ export function TodoList({
         </div>
         <span className="sc-caption">생성 순서대로 표시</span>
       </div>
+      {selectedDate && <div className="sc-date-filter" role="status">
+        <span>{selectedDate} 기한 · {visible.length}개 표시</span>
+        <button type="button" onClick={() => {
+          onClearDate?.()
+          // 사라지는 해제 버튼 대신 현재 완료 조건으로 초점을 돌린다.
+          filterControls.current?.querySelector('[aria-pressed="true"]')?.focus()
+        }}>전체 날짜 보기</button>
+      </div>}
       <ul className="sc-todo-list">
         {visible.map((todo) => {
           const overdue = !todo.done && todo.dueDate && todo.dueDate < today
@@ -208,14 +219,16 @@ export function TodoList({
         <div className="sc-empty">
           <span>✓</span>
           <p>
-            {filter === 'done'
+            {selectedDate ? '선택한 날짜와 완료 조건에 맞는 할 일이 없어요.' : filter === 'done'
               ? '완료한 일이 여기에 쌓여요.'
               : filter === 'open'
                 ? '남은 할 일이 없어요. 잠깐 쉬어가요.'
                 : '작은 할 일 하나로 시작해볼까요?'}
           </p>
           <small>
-            {filter === 'all'
+            {selectedDate
+              ? '전체 날짜 보기에서 다른 기한과 기한 없는 항목을 확인할 수 있어요.'
+              : filter === 'all'
               ? '첫 할 일을 아래에 적어주세요.'
               : '다른 필터에서 전체 목록을 확인할 수 있어요.'}
           </small>
@@ -259,6 +272,7 @@ export function TodoList({
           </button>
         </div>
       </form>
+      {selectedDate && <p className="sc-hint">다른 기한이나 기한 없이 추가한 할 일은 전체 날짜 보기에서 확인할 수 있어요.</p>}
       <ErrorText>{error}</ErrorText>
       <div className="sc-card-footer">
         <span>{items.length - done}개의 할 일이 남았어요</span>
@@ -294,7 +308,7 @@ export function TodoList({
           onRetry={onRetry}
           returnFocusRef={newInput}
           title="완료한 할 일을 정리할까요?"
-          description={`현재 공간의 완료 항목 ${done}개를 삭제합니다. 진행 중인 항목과 다른 공간은 유지됩니다.`}
+          description={`현재 공간의 완료 항목 ${done}개를 삭제합니다. 날짜 필터 밖의 완료 항목도 포함합니다. 진행 중인 항목과 다른 공간은 유지됩니다.`}
           onConfirm={() => onClearCompleted(spaceId)}
           onClose={() => setClear(false)}
         />

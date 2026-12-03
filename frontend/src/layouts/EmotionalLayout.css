@@ -191,3 +191,11 @@
   .emotional-layout .calendar-week-day time { flex-direction: column; gap: 0; }
   .emotional-layout { --memo-padding: 26px 20px 16px; }
 }
+
+/* 기본 높이는 내용에 맞추고 저장 높이·최대 높이의 내부 스크롤은 공통 위젯이 유지한다. */
+.emotional-layout .widget-quote .quote-text { font-size: 26px; line-height: 1.5; }
+.emotional-layout .widget-quote { padding: 4px 8px; }
+.emotional-layout .widget-links { padding: 14px 18px 4px; }
+.emotional-layout .sc-link-add:only-child { min-height: 0; padding: 6px; flex-direction: row; }
+.emotional-layout .calendar--month, .emotional-layout .calendar--full { flex-direction: column; align-items: stretch; }
+.emotional-layout .calendar-card { min-width: 0; width: 100%; }

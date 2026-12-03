@@ -40,6 +40,8 @@ export default function App() {
   // 그동안의 크기·메모 보기 변경은 표시 중인 테마의 설정에 쓴다.
   const themes = data ? themeOptions(data, data.activeSpaceId, AVAILABLE_THEME_IDS) : null
   const themeId = themes?.displayedId
+  const [dateFilter, setDateFilter] = useState(null)
+  const selectedDate = dateFilter && dateFilter.spaceId === data?.activeSpaceId ? dateFilter.date : null
   const [themeDialogOpen, setThemeDialogOpen] = useState(false)
   const linkInput = useRef(null)
   const todoInput = useRef(null)
@@ -113,6 +115,7 @@ export default function App() {
         onEdit={(spaceId, id, value) => dispatch({ type: 'link/edit', spaceId, id, ...value })}
         onDelete={(spaceId, id) => dispatch({ type: 'link/delete', spaceId, id })} />,
       todos: <TodoList ref={todoInput} key={activeSpace.id} spaceId={activeSpace.id} todos={activeSpace.todos}
+        selectedDate={selectedDate} onClearDate={() => setDateFilter(null)}
         onRetry={() => commit((current) => current)}
         onAdd={(spaceId, value) => dispatch({ type: 'todo/add', spaceId, ...value })}
         onToggle={(spaceId, id, done) => dispatch({ type: 'todo/toggle', spaceId, id, done })}
@@ -139,7 +142,8 @@ export default function App() {
           return result
         }} />,
       clock: <Clock />,
-      calendar: <Calendar todayKey={todayKey} />,
+      calendar: <Calendar key={activeSpace.id} todayKey={todayKey} selectedDate={selectedDate}
+        onSelectDate={(date) => setDateFilter({ spaceId: activeSpace.id, date })} onClearDate={() => setDateFilter(null)} />,
       dday: <DdayWidget ddays={ddaysOf(data)} todayKey={todayKey}
         onAdd={(fields) => commit((current) => addDday(current, fields))}
         onUpdate={(id, fields) => commit((current) => updateDday(current, id, fields))}
@@ -151,12 +155,13 @@ export default function App() {
       onSelect={(id) => {
         if (!data.spaces.some((space) => space.id === id)) return
         // 이전 공간의 대기 중인 메모를 원래 공간에 먼저 저장한다.
+        if (id !== data.activeSpaceId) setDateFilter(null)
         memos.flush(data.activeSpaceId)
         commit((current) => ({ ...current, activeSpaceId: id }))
       }}
-      onCreate={(name) => { memos.flush(data.activeSpaceId); commit((current) => createSpace(current, name)) }}
+      onCreate={(name) => { setDateFilter(null); memos.flush(data.activeSpaceId); commit((current) => createSpace(current, name)) }}
       onRename={(id, name) => commit((current) => renameSpace(current, id, name))}
-      onDelete={(id) => { commit((current) => deleteSpace(current, id)); memos.forgetSpace(id); quotes.discard(id) }} />}
+      onDelete={(id) => { setDateFilter(null); commit((current) => deleteSpace(current, id)); memos.forgetSpace(id); quotes.discard(id) }} />}
     quote={<Quote key={activeSpace.id} value={activeSpace.quote}
       draft={quotes.drafts[activeSpace.id] ?? null}
       onEdit={() => quotes.edit(activeSpace.id, activeSpace.quote)}

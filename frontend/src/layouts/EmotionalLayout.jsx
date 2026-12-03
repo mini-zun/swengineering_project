@@ -5,8 +5,8 @@ import ResizableWidget from '../components/common/ResizableWidget.jsx'
 
 const EMOTIONAL_LIMITS = {
   clock: { minWidth: 220, minHeight: 130, maxWidth: 1200, maxHeight: 600 },
-  quote: { minWidth: 240, minHeight: 120, maxWidth: 1200, maxHeight: 900 },
-  links: { minWidth: 260, minHeight: 180, maxWidth: 1200, maxHeight: 1200 },
+  quote: { minWidth: 240, minHeight: 96, maxWidth: 1200, maxHeight: 900 },
+  links: { minWidth: 260, minHeight: 130, maxWidth: 1200, maxHeight: 1200 },
   todos: { minWidth: 260, minHeight: 240, maxWidth: 1200, maxHeight: 1200 },
   memos: { minWidth: 280, minHeight: 280, maxWidth: 1200, maxHeight: 1200 },
   calendar: { minWidth: 280, minHeight: 90, maxWidth: 1200, maxHeight: 600 },
@@ -42,8 +42,8 @@ export default function EmotionalLayout({ tabs, themeControl, quote, space, stat
       contextId={`${space.id}:${themeId}`} limits={EMOTIONAL_LIMITS[id]}
       onSizeChange={(size) => onWidgetSizeChange(id, size)}>{content}</ResizableWidget>
   }
-  // 시안의 날짜 영역은 주간 한 줄이다. 같은 달력 컴포넌트를 주간 표시로만 바꿔 쓴다.
-  const week = slots.calendar && cloneElement(slots.calendar, { variant: 'week', title: '이번 주의 조각들' })
+  // UI-06: 주간/월간 전환을 선택했다. 공통 달력의 한 인스턴스가 선택일을 공유한다.
+  const week = slots.calendar && cloneElement(slots.calendar, { variant: 'week', title: '날짜 조회', allowViewSwitch: true })
   return <div className="basic-layout emotional-layout">
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="emotional-header">

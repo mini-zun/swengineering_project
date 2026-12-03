@@ -417,6 +417,91 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       }
     })
 
+    await t.test('날짜 조회는 원본·전체 개수를 유지하고 테마 변경에는 유지, 공간 변경·재마운트에는 해제된다', async () => {
+      const { data, a } = fixture('postit-board')
+      const today = new Date()
+      const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+      data.spaces[0].todos[0].dueDate = key
+      data.spaces[0].todos.push({ ...data.spaces[0].todos[0], id: 'without-date', content: '기한 없는 항목', dueDate: null })
+      await mount(data)
+      const original = structuredClone(data.spaces)
+      const day = [...window.document.querySelectorAll('.calendar-date-button')].find((node) => node.querySelector('time')?.dateTime === key)
+      await click(day)
+      assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 1)
+      assert.match(q('.sc-date-filter').textContent, new RegExp(key))
+      assert.match(q('.sc-completion').textContent, /2/)
+      assert.deepEqual(storage.snapshot().spaces, original)
+      // 날짜 필터 자체는 저장하지 않는다.
+      assert.deepEqual(storage.snapshot(), data)
+      await choose('emotional')
+      await closeTheme()
+      assert.match(q('.sc-date-filter').textContent, new RegExp(key))
+      await selectSpace('검증 B')
+      await selectSpace('기본 공간')
+      assert.equal(window.document.querySelector('.sc-date-filter'), null)
+      assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 2)
+      // 현재 감성 달력의 오늘 날짜를 선택한다.
+      await click(q('.calendar-week-select[aria-label*="오늘"]'))
+      assert.match(q('.sc-date-filter').textContent, new RegExp(key))
+      await mount(null, storage)
+      assert.equal(window.document.querySelector('.sc-date-filter'), null)
+      assert.deepEqual(storage.snapshot().spaces, original)
+      assert.equal(storage.snapshot().activeSpaceId, a)
+    })
+
+    await t.test('감성 주간·월간 선택을 공유하고 같은 달 오늘 이동과 완료 필터를 유지한다', async () => {
+      const { data } = fixture('emotional')
+      const now = new Date()
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      data.spaces[0].todos[0].dueDate = today
+      data.spaces[0].todos.push({ ...data.spaces[0].todos[0], id: 'done-today', content: '오늘 완료', done: true })
+      await mount(data)
+      const original = structuredClone(data.spaces)
+      await click(button('월간', q('[data-widget="calendar"]')))
+      const days = [...window.document.querySelectorAll('.calendar-date-button')]
+      const other = days.find((node) => node.querySelector('time').dateTime.slice(0, 7) === today.slice(0, 7) && node.querySelector('time').dateTime !== today)
+      const otherDate = other.querySelector('time').dateTime
+      await click(other)
+      assert.match(q('.calendar-selection').textContent, new RegExp(otherDate))
+      assert.match(q('.sc-todos .sc-empty small').textContent, /전체 날짜 보기/)
+      assert.equal(q('.calendar-today-button').disabled, false)
+      await click([...q('.sc-segmented').querySelectorAll('button')].find((node) => node.textContent.trim().startsWith('진행 중')))
+      await click(q('.calendar-today-button'))
+      assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 1)
+      assert.match(q('.sc-todo-row').textContent, /할 일 0/)
+      await click(button('주간', q('[data-widget="calendar"]')))
+      assert.equal(q('.calendar-week-select[aria-pressed="true"]').getAttribute('aria-label').includes('오늘'), true)
+      // 다른 보기에서 선택을 바꿔도 내용 데이터는 변경하지 않는다.
+      await click([...window.document.querySelectorAll('.calendar-week-select')].find((node) => node.getAttribute('aria-pressed') === 'false'))
+      assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 0)
+      await click(button('월간', q('[data-widget="calendar"]')))
+      assert.equal(window.document.querySelectorAll('.calendar-date-button[aria-pressed="true"]').length, 1)
+      await click(button('전체 날짜 보기', q('.sc-date-filter')))
+      assert.equal(q('.sc-segmented button[aria-pressed="true"]').textContent.trim().startsWith('진행 중'), true)
+      assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 1)
+      assert.deepEqual(storage.snapshot().spaces, original)
+    })
+
+    await t.test('감성의 다른 달 주간에서도 오늘로 돌아오고 날짜 해제 후 키보드 초점을 유지한다', async () => {
+      await mount(fixture('emotional').data)
+      await click(button('월간', q('[data-widget="calendar"]')))
+      await click(q('.calendar-nav button[aria-label="다음 달"]'))
+      await click(q('.calendar-day:not(.is-outside) .calendar-date-button'))
+      await click(button('주간', q('[data-widget="calendar"]')))
+      await click(q('.calendar-today-button'))
+      assert.equal(q('.calendar-week-select[aria-pressed="true"]').getAttribute('aria-label').includes('오늘'), true)
+      const clearTodo = button('전체 날짜 보기', q('.sc-date-filter'))
+      clearTodo.focus()
+      await click(clearTodo)
+      assert.ok(window.document.activeElement === q('.sc-segmented button[aria-pressed="true"]'), '날짜 해제 뒤 완료 필터로 초점 복귀')
+      await click(q('.calendar-week-select[aria-label*="오늘"]'))
+      const clearCalendar = button('전체 날짜 보기', q('.calendar-selection'))
+      clearCalendar.focus()
+      await click(clearCalendar)
+      assert.ok(window.document.activeElement === q('.calendar'), '날짜 해제 뒤 달력으로 초점 복귀')
+      assert.equal(window.document.querySelector('.sc-date-filter'), null)
+    })
+
     await t.test('파손된 저장 원본은 App 재시도 뒤에도 덮어쓰지 않는다', async () => {
       await mount('{broken json')
       assert.match(q('main').textContent, /원본 보호/)
