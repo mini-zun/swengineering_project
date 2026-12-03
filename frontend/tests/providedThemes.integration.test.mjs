@@ -119,6 +119,46 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
   }
   async function closeTheme() { await click(q('.theme-dialog .dialog-actions button')) }
   try {
+    await t.test('모든 테마에서 선택 메모·개별 크기를 재접속 복원하고 삭제 후 남은 메모를 선택한다', async () => {
+      for (const theme of themes) {
+        let { data, a } = fixture(theme)
+        const added = addMemo(data, a)
+        const secondId = added.memo.id
+        data = updateMemoContent(added.data, a, secondId, '선택 복원 확인')
+        data = setMemoSize(data, a, secondId, 'l', theme)
+        data = setMemoView(data, 'sheet', theme)
+        await mount(data)
+        await click([...q('.memo-picker').querySelectorAll('button')].at(1))
+        assert.equal(storage.snapshot().spaces[0].selectedMemoId, secondId)
+        await mount(null, storage)
+        assert.equal(q('.memo-text').id, `memo-${secondId}`, theme)
+        assert.equal(q('.memo-card').dataset.size, 'l', theme)
+        await click(q('.memo-delete'))
+        await click(button('삭제', q('dialog')))
+        assert.equal(q('.memo-text').id, `memo-${data.spaces[0].memos[0].id}`, theme)
+        assert.deepEqual(storage.snapshot().spaces[1], data.spaces[1])
+        await mount(null, storage)
+        assert.equal(storage.snapshot().spaces[0].memos.length, 1)
+        assert.equal(q('.memo-text').value, data.spaces[0].memos[0].content)
+      }
+    })
+
+    await t.test('손상된 선택 메모 정보는 첫 메모로 대체하고 읽기만으로 원본을 쓰지 않는다', async () => {
+      const { data } = fixture('sidebar-cork')
+      data.spaces[0].selectedMemoId = data.spaces[1].memos[0].id
+      await mount(data)
+      assert.equal(q('.memo-text').id, `memo-${data.spaces[0].memos[0].id}`)
+      assert.deepEqual(storage.snapshot(), data)
+      assert.equal(storage.writes, 0)
+      await input(q('.memo-text'), '선택 정보 복구 후 편집')
+      await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+      const expected = structuredClone(data)
+      delete expected.spaces[0].selectedMemoId
+      assert.deepEqual(storage.snapshot().spaces[1], expected.spaces[1])
+      assert.equal(storage.snapshot().spaces[0].selectedMemoId, undefined)
+      assert.equal(storage.snapshot().spaces[0].memos[0].content, '선택 정보 복구 후 편집')
+    })
+
     await t.test('선택 메모 저장 실패는 선택과 초안을 유지하고 전체 재시도 뒤 재접속에서도 복원한다', async () => {
       let { data, a } = fixture('sidebar-cork')
       const added = addMemo(data, a)

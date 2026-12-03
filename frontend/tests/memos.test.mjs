@@ -40,7 +40,7 @@ test('공간별 선택 메모를 복원하고 선택 메모 삭제 시 이웃으
   assert.equal(data.spaces[1].memos[0].id, memoB)
 })
 
-test('선택 정보가 없는 기존 데이터는 그대로 읽고 잘못된 선택 정보는 원본을 보호한다', () => {
+test('잘못된 선택 정보만 제거하고 콘텐츠와 원본은 보존하며 읽기·저장을 계속한다', () => {
   const { data, memoB } = twoSpaces()
   const storage = memoryStorage(JSON.stringify(data))
   assert.deepEqual(loadData(storage).data, data)
@@ -49,8 +49,14 @@ test('선택 정보가 없는 기존 데이터는 그대로 읽고 잘못된 선
     broken.spaces[0].selectedMemoId = selectedMemoId
     const raw = JSON.stringify(broken)
     const source = memoryStorage(raw)
-    assert.match(loadData(source).error, /선택한 메모/)
+    const loaded = loadData(source)
+    assert.equal(loaded.error, null)
+    assert.deepEqual(loaded.data, data)
     assert.equal(source.raw, raw)
+    const target = memoryStorage()
+    assert.equal(saveData(broken, target).error, null)
+    assert.deepEqual(JSON.parse(target.raw), data)
+    assert.equal(JSON.stringify(broken), raw, '읽기·저장은 전달된 원본 객체도 변경하지 않는다')
   }
 })
 
