@@ -135,3 +135,9 @@
   .postit-board-layout .widget-quote, .postit-board-layout .widget-clock { --widget-default-width: 100%; }
   .postit-board-layout .space-tabs { flex-basis: 100%; }
 }
+
+/* 바로가기는 공간 탭 다음 한 번만 배치한다. 저장 치수는 공통 위젯이 적용한다. */
+.postit-board-layout .pb-shortcuts { display: flex; align-items: flex-start; min-width: 0; margin-bottom: 26px; }
+.postit-board-layout .pb-shortcuts > .widget { --widget-default-width: 100%; margin: 0; }
+.postit-board-layout .pb-lower { grid-template-columns: minmax(0, 1fr); }
+.postit-board-layout .pb-lower .widget-timer { --widget-default-width: 100%; }

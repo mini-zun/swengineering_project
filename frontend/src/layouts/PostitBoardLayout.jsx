@@ -33,6 +33,9 @@ export default function PostitBoardLayout({ tabs, themeControl, quote, space, st
     <div className="pb-navigation">{tabs}{themeControl}</div>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 포스트잇 보드</h1>
+      <section className="pb-shortcuts" aria-label="바로가기">
+        {widget('links', slots.links)}
+      </section>
       <div className="pb-upper">
         <div className="pb-column">{widget('todos', slots.todos)}</div>
         <div className="pb-notes">
@@ -41,7 +44,6 @@ export default function PostitBoardLayout({ tabs, themeControl, quote, space, st
         </div>
       </div>
       <div className="pb-lower">
-        <div className="pb-column">{widget('links', slots.links)}</div>
         <div className="pb-column">{widget('timer', slots.timer)}</div>
       </div>
       <section className="pb-support" aria-label="날짜 조회">
