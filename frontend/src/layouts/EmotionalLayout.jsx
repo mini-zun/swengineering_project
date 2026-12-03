@@ -27,7 +27,6 @@ function Polaroid() {
       <path d="M36 74c-7-10-5-26 0-36 5 10 7 26 0 36z" fill="#4f5a3a" /><path d="M72 66c-6-9-4-22 0-30 4 8 6 21 0 30z" fill="#5c6846" />
       <path d="M28 76c-5-8-4-19 0-26 4 7 5 18 0 26z" fill="#5c6846" />
     </svg>
-    <figcaption>a quiet little place.</figcaption>
   </figure>
 }
 
@@ -52,7 +51,6 @@ export default function EmotionalLayout({ tabs, themeControl, quote, space, stat
           <circle cx="8" cy="8" r="4" /><circle cx="16" cy="8" r="4" /><circle cx="8" cy="16" r="4" /><circle cx="16" cy="16" r="4" /></svg>
         <strong>start.</strong><span>나의 하루가 시작되는 곳</span>
       </a>
-      <span className="emotional-welcome" aria-hidden="true">make yourself at home</span>
       {themeControl}
     </header>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
@@ -74,13 +72,13 @@ export default function EmotionalLayout({ tabs, themeControl, quote, space, stat
       </div>
       <div className="emotional-week">
         {widget('calendar', week)}
-        <p className="emotional-motto" aria-hidden="true">little by little, day by day.</p>
+        <p className="emotional-motto" aria-hidden="true">조금씩, 하루하루.</p>
       </div>
       <div className="emotional-extra">
         {widget('timer', slots.timer)}
         {widget('dday', slots.dday)}
       </div>
     </main>
-    <footer className="app-footer">{status}<p>로그인 없이 이 브라우저에 저장됩니다.</p></footer>
+    <footer className="app-footer">{status}</footer>
   </div>
 }

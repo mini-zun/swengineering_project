@@ -29,9 +29,8 @@ export default function SidebarCorkLayout({ tabs, themeControl, quote, space, st
     <aside className="cork-sidebar" aria-label="내 공간">
       <a className="cork-brand" href="#main"><span aria-hidden="true">✳</span> 내 시작페이지.</a>
       <p className="cork-subtitle">작은 기록이 모이는 나만의 보드</p>
-      <h2 className="cork-sidebar-heading">MY SPACES <span className="visually-hidden">공간 목록</span></h2>
+      <h2 className="cork-sidebar-heading">내 공간</h2>
       {tabs}
-      <p className="cork-sidebar-note">흩어진 생각도, 할 일도.<br />내게 맞는 공간에 정리해 두세요.</p>
     </aside>
     <div className="cork-workspace">
       <header className="cork-topbar">
@@ -46,7 +45,6 @@ export default function SidebarCorkLayout({ tabs, themeControl, quote, space, st
             <p>할 일도, 문득 떠오른 생각도. 나만의 보드 위에.</p></div>
         </section>
         {widget('quote', quote)}
-        <p className="cork-resize-hint">각 영역의 오른쪽 아래 모서리를 드래그하거나 방향키로 크기를 조절하세요.</p>
         <div className="cork-columns">
           <div className="cork-primary">
             {widget('links', slots.links)}
@@ -59,7 +57,7 @@ export default function SidebarCorkLayout({ tabs, themeControl, quote, space, st
             {widget('dday', slots.dday)}
           </div>
         </div>
-        <footer className="app-footer">{status}<p>로그인 없이 이 브라우저에 저장됩니다.</p></footer>
+        <footer className="app-footer">{status}</footer>
       </main>
     </div>
   </div>

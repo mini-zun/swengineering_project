@@ -122,8 +122,7 @@
 .postit-board-layout .pb-support { display: flex; flex-wrap: wrap; margin-top: 32px; }
 .postit-board-layout .widget-calendar { --widget-default-width: 460px; padding: 20px 18px 6px; background: var(--pb-paper); border-radius: 1px; box-shadow: 2px 5px 6px #30271d30; }
 .postit-board-layout .calendar { --calendar-today-bg: #78432c; --calendar-today-fg: #fffdf3; --calendar-weekend-fg: #78432c; }
-.postit-board-layout .pb-resize-hint, .postit-board-layout .app-footer { padding: 12px 16px; background: var(--pb-paper); border-radius: 2px; }
-.postit-board-layout .pb-resize-hint { margin-top: 28px; font-size: 12px; }
+.postit-board-layout .app-footer { margin-top: 28px; padding: 12px 16px; background: var(--pb-paper); border-radius: 2px; }
 :root[data-theme="postit-board"] button.primary { background: #59402b; color: #fffdf3; }
 @media (max-width: 1100px) {
   .postit-board-layout .pb-upper { grid-template-columns: minmax(0, 1fr); }

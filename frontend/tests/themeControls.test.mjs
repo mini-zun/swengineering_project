@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 // SCRUM-54: 6개 제공 테마의 공통 조작(테마 변경 버튼 위치·이름, 크기 조절 도구, 안내 문구)을 검사한다.
 // 실제 픽셀 배치는 브라우저 화면 확인으로 따로 기록한다.
-test('제공 테마 6개는 같은 테마 변경 버튼을 상단 헤더에 두고 같은 크기 조절 도구를 쓴다', async () => {
+test('제공 테마 6개는 같은 테마 변경 버튼을 상단 헤더에 두고 반복 안내·장식 영문을 표시하지 않는다', async () => {
   const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)),
     server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
   try {
@@ -43,6 +43,12 @@ test('제공 테마 6개는 같은 테마 변경 버튼을 상단 헤더에 두�
       }
       assert.equal(document.querySelectorAll('.widget-size-reset').length, 1, `${themeId}: 기본이 아닌 영역에만 기본 크기 버튼`)
 
+      // 손잡이의 숨김 설명은 남기고, 화면에 보이는 문구만 검사한다.
+      for (const hidden of document.querySelectorAll('.visually-hidden')) hidden.remove()
+      const text = document.body.textContent
+      assert.doesNotMatch(text, /모서리를 드래그해|모서리를 드래그하거나 손잡이|손잡이에 초점을 두고|방향키로 크기를 조절하세요\./, `${themeId}: 레이아웃별 크기 안내는 손잡이 설명 하나로`)
+      assert.doesNotMatch(text, /로그인 없이 이 브라우저에 저장됩니다|흩어진 생각도/, `${themeId}: 하단 고정 안내`)
+      assert.doesNotMatch(text, /make yourself at home|little by little|a quiet little place|MY LITTLE BOARD|MY SPACES|Personal Desktop/, `${themeId}: 장식 영문`)
       assert.equal(document.querySelectorAll('[data-slot="status"]').length, 1, `${themeId}: 저장 상태 안내 유지`)
     }
   } finally { await server.close() }

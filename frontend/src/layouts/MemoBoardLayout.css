@@ -105,3 +105,5 @@
   .memo-board-layout .space-tabs { flex-basis: 100%; }
   .memo-board-layout .mb-columns .resizable-widget { padding-inline: 10px; }
 }
+/* 보드 안쪽 여백이 이미 있어 빈 하단 영역은 높이를 두지 않는다(SCRUM-54). */
+.memo-board-layout { --page-bottom-space: 0px; }

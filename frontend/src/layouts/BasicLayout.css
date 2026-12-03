@@ -38,6 +38,9 @@
 .widget-calendar .calendar { --calendar-card-border-color: transparent; --calendar-card-padding: 0; }
 .app-footer { padding: 28px 0; margin-top: 24px; color: var(--color-text-muted); font-size: 12px; display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
 .save-status { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+/* SCRUM-54: 평소에는 비어 있는 하단 영역의 배경을 없애고 화면 끝 여백(--page-bottom-space)만 남긴다. 저장 실패 안내가 생기면 다시 보인다. */
+.basic-layout { --page-bottom-space: 48px; }
+.basic-layout .app-footer:has(> .save-status:empty) { padding: 0; margin: 0; min-height: 0; height: var(--page-bottom-space); background: none; border: 0; box-shadow: none; }
 dialog { border: 1px solid var(--color-border); border-radius: 16px; padding: 28px; width: min(460px, calc(100% - 32px)); max-height: 88vh; overflow-y: auto; color: var(--color-text); background: var(--color-surface); box-shadow: 0 16px 60px #1c1c1a26; }
 dialog::backdrop { background: #1c1c1a52; }
 dialog h2 { font-size: 20px; margin-bottom: 16px; }
@@ -180,7 +183,6 @@ dialog p { overflow-wrap: anywhere; }
 .basic-layout .memo-status p { min-width: min(100%, 10em); }
 .basic-layout .calendar-nav { flex-wrap: wrap; }
 .basic-layout .resizable-widget { width: min(100%, var(--widget-width, var(--widget-default-width))); min-width: min(100%, var(--widget-min-width)); max-width: min(100%, var(--widget-max-width)); }
-.basic-layout .layout-resize-hint { margin-top: 12px; }
 /* Compatibility with previously stored presets. Dragging writes dimensions. */
 .basic-layout .widget-clock[data-size="s"], .basic-layout .widget-quote[data-size="s"] { --widget-default-width: 400px; }
 .basic-layout .widget-clock[data-size="l"], .basic-layout .widget-quote[data-size="l"] { --widget-default-width: 880px; }

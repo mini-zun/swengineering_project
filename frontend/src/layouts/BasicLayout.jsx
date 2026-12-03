@@ -27,7 +27,6 @@ export default function BasicLayout({ tabs, themeControl, quote, space, status, 
       <a className="brand" href="#main" aria-label="Start 본문으로 이동">Start<span>나만의 시작페이지</span></a>
       {themeControl}
     </header>
-    <p className="hint layout-resize-hint">각 영역의 오른쪽 아래 모서리를 드래그해 크기를 바꿔 보세요.</p>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 공간</h1>
       <section className="hero" aria-label="오늘의 시간과 한 문장">
@@ -45,6 +44,6 @@ export default function BasicLayout({ tabs, themeControl, quote, space, status, 
         {widget('dday', slots.dday)}
       </div>
     </main>
-    <footer className="app-footer">{status}<p>로그인 없이 이 브라우저에 저장됩니다.</p></footer>
+    <footer className="app-footer">{status}</footer>
   </div>
 }
