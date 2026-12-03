@@ -24,8 +24,8 @@ export default function BasicLayout({ tabs, themeControl, quote, space, status, 
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="app-header">
       {tabs}
-      {themeControl}
       <a className="brand" href="#main" aria-label="Start 본문으로 이동">Start<span>나만의 시작페이지</span></a>
+      {themeControl}
     </header>
     <p className="hint layout-resize-hint">각 영역의 오른쪽 아래 모서리를 드래그해 크기를 바꿔 보세요.</p>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>

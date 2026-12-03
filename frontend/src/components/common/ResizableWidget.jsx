@@ -96,14 +96,15 @@ export default function ResizableWidget({ widgetId, contextId, size, limits, cen
       '--widget-min-width': `${limits.minWidth}px`, '--widget-min-height': `${limits.minHeight}px`,
       '--widget-max-width': `${limits.maxWidth}px`, '--widget-max-height': `${limits.maxHeight}px` }}>
     <div ref={content} className="widget-content" role="region" aria-label={`${label} 내용`} tabIndex={scrollable ? 0 : undefined}>{children}</div>
-    <div className="widget-resize-footer">
+    {/* 조작 줄을 따로 두지 않고 모서리에 겹쳐 둔다. 기본 크기 버튼은 마우스를 올리거나 초점이 들어올 때 보인다. */}
+    <div className="widget-resize-tools">
       {live && <output className="widget-dimensions" aria-live="off">{live.width} × {live.height}</output>}
       {size !== 'm' && <button type="button" className="widget-size-reset" onClick={() => { cancel(); onSizeChange('m') }} aria-label={`${label} 기본 크기로`}>기본 크기</button>}
       <span id={helpId} className="visually-hidden">모서리를 드래그하거나 방향키로 크기를 조절하세요. Shift와 방향키는 50픽셀씩 조절해요. 드래그 중 Escape로 취소할 수 있어요.</span>
       <button ref={handle} type="button" className="widget-resize-handle" aria-label={`${label} 크기 조절`} aria-describedby={helpId}
         title={`${label} 크기 조절 · 드래그 또는 방향키`}
         onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={cancel} onLostPointerCapture={cancel} onKeyDown={onKeyDown}>
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 14 14 5M10 14l4-4" /></svg>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 10.5 10.5 3M7 10.5l3.5-3.5" /></svg>
       </button>
     </div>
   </div>

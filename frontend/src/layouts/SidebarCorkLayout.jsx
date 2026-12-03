@@ -37,13 +37,13 @@ export default function SidebarCorkLayout({ tabs, themeControl, quote, space, st
       <header className="cork-topbar">
         <p>내 워크스페이스 <span aria-hidden="true">/</span> <strong>{space.name}</strong></p>
         {widget('clock', clock)}
+        {themeControl}
       </header>
       <main id="main" className="cork-board" tabIndex={-1} aria-label={`${space.name} 공간`}>
         <section className="cork-welcome" aria-labelledby="cork-title">
           <div><p className="cork-eyebrow">나만의 작은 보드</p>
             <h1 id="cork-title">오늘의 조각을 붙여보세요<span>.</span></h1>
             <p>할 일도, 문득 떠오른 생각도. 나만의 보드 위에.</p></div>
-          {themeControl}
         </section>
         {widget('quote', quote)}
         <p className="cork-resize-hint">각 영역의 오른쪽 아래 모서리를 드래그하거나 방향키로 크기를 조절하세요.</p>

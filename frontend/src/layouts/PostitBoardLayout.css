@@ -41,11 +41,12 @@
   min-height: 100vh;
   padding: 28px 32px 0;
 }
-.postit-board-layout .pb-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.postit-board-layout .pb-header { padding-right: var(--theme-button-space); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .postit-board-layout .widget-quote { --widget-default-width: calc(100% - 304px); margin: 0; padding: 14px 18px 4px; border-radius: 1px; background: var(--pb-paper); box-shadow: 2px 4px 5px #30271d30; }
 .postit-board-layout .quote-display { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .postit-board-layout .quote-text { font: 700 19px/1.7 'Noto Serif KR', Georgia, serif; letter-spacing: .04em; text-align: left; }
 .postit-board-layout .quote-edit { flex-shrink: 0; }
+.postit-board-layout .pb-header-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 0; max-width: 100%; margin-left: auto; }
 .postit-board-layout .widget-clock { --widget-default-width: 280px; --widget-default-height: 90px; --clock-color: #fff7d5; --clock-muted-color: #fff7d5; padding: 6px 10px 0; margin: 0; border-radius: 6px; background: var(--pb-dark); }
 .postit-board-layout .widget-clock > .widget-content { container-type: normal; overflow: auto; }
 .postit-board-layout .widget-clock .clock--compact { flex-wrap: wrap; gap: 6px 10px; justify-content: center; }
@@ -72,7 +73,7 @@
 .postit-board-layout .widget-memos { padding: 0; }
 /* 제목·보기·선택·크기 컨트롤은 갈색 바탕과 분리해 작은 글자 대비를 확보한다. */
 .postit-board-layout .memo-header, .postit-board-layout .memo-picker, .postit-board-layout .widget-links .sc-section-heading,
-.postit-board-layout .widget-memos > .widget-resize-footer, .postit-board-layout .widget-links > .widget-resize-footer { background: var(--pb-paper); padding: 10px; border-radius: 2px; }
+.postit-board-layout :is(.widget-links, .widget-memos) { --widget-tools-bg: var(--pb-paper); }
 .postit-board-layout .memo-card { border-top: 8px solid #30271d0a; }
 .postit-board-layout .memo-text { font-family: 'Noto Serif KR', Georgia, serif; }
 .postit-board-layout .memo-empty { background: var(--pb-yellow); border: 1px dashed #95805c; border-radius: 1px; box-shadow: var(--memo-shadow); }
@@ -109,8 +110,8 @@
 /* 대화상자는 루트의 종이 팔레트를 사용해 어두운 카드의 글자색을 입력창에 전달하지 않는다. */
 .postit-board-layout .widget-timer .sc-dialog { --sc-text: #30271d; --sc-muted: #65513a; --sc-line: #d1bd95; --sc-accent: #78432c; color: #30271d; }
 .postit-board-layout .widget-timer .sc-dialog :is(.sc-text-button, .sc-focus-note) { color: #65513a; }
-.postit-board-layout .widget-clock > .widget-resize-footer, .postit-board-layout .widget-timer > .widget-resize-footer { --color-text-muted: #fff7d5; --color-accent: #f8e88c; }
-.postit-board-layout :is(.widget-clock, .widget-timer) > .widget-resize-footer button:is(:hover, :focus-visible) { background: #fff7d5; color: #30271d; }
+.postit-board-layout :is(.widget-clock, .widget-timer) > .widget-resize-tools { --color-text-muted: #fff7d5; --color-accent: #f8e88c; }
+.postit-board-layout :is(.widget-clock, .widget-timer) > .widget-resize-tools button:is(:hover, :focus-visible) { background: #fff7d5; color: #30271d; }
 .postit-board-layout .widget-timer .sc-timer-actions .sc-button,
 .postit-board-layout .widget-timer .sc-timer-actions .sc-button.sc-stop { background: var(--pb-yellow); color: #30271d; border-color: #b8a268; border-radius: 3px; }
 .postit-board-layout .widget-timer .sc-timer-actions .sc-button:hover:not(:disabled),

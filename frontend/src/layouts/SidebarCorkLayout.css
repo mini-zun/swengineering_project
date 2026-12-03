@@ -69,7 +69,7 @@
 .sidebar-cork-layout .space-actions button:first-child { flex-basis: 100%; text-align: left; border-radius: 3px; }
 .sidebar-cork-layout .cork-sidebar-note { margin-top: auto; padding: 16px 12px; border: 1px solid #ddcfad; border-radius: 8px; font-size: 12px; line-height: 1.9; }
 .sidebar-cork-layout .cork-workspace { min-width: 0; }
-.sidebar-cork-layout .cork-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 8px 32px; background: #f5ecd8; border-bottom: 1px solid #ac8856; }
+.sidebar-cork-layout .cork-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 8px var(--theme-button-space) 8px 32px; background: #f5ecd8; border-bottom: 1px solid #ac8856; }
 .sidebar-cork-layout .cork-topbar > p { font-size: 12px; overflow-wrap: anywhere; min-width: 0; flex: 1 1 150px; }
 .sidebar-cork-layout .cork-topbar > p > span { margin: 0 12px; color: #ad946c; }
 .sidebar-cork-layout .widget-clock { --widget-default-width: 270px; --widget-default-height: 76px; margin: 0; padding: 0 4px; border-radius: 3px; }
@@ -107,8 +107,7 @@
   padding: 10px 12px;
   border-radius: 2px;
 }
-.sidebar-cork-layout .widget-links > .widget-resize-footer,
-.sidebar-cork-layout .widget-memos > .widget-resize-footer { background: var(--cork-paper); border-radius: 2px; }
+.sidebar-cork-layout :is(.widget-links, .widget-memos) { --widget-tools-bg: var(--cork-paper); }
 .sidebar-cork-layout .sc-links-grid { gap: 12px; }
 .sidebar-cork-layout .sc-link-tile { border-radius: 1px; background: var(--cork-paper); box-shadow: 1px 3px 5px #51371b2b; }
 .sidebar-cork-layout .sc-site-icon { border-radius: 2px; background: #efe1bd; color: #8a6039; }
@@ -193,7 +192,7 @@
   .sidebar-cork-layout .space-tabs { max-height: 180px; }
   .sidebar-cork-layout .cork-sidebar-note { display: none; }
   .sidebar-cork-layout .cork-board { padding: 22px 16px; }
-  .sidebar-cork-layout .cork-topbar { padding: 8px 16px; }
+  .sidebar-cork-layout .cork-topbar { padding: 8px var(--theme-button-space) 8px 16px; }
   .sidebar-cork-layout .cork-welcome { padding: 24px 18px; }
   .sidebar-cork-layout .cork-secondary > .widget { --widget-default-width: 100%; }
 }

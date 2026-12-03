@@ -28,9 +28,9 @@ export default function PostitBoardLayout({ tabs, themeControl, quote, space, st
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="pb-header" aria-label="오늘의 문구와 시간">
       {widget('quote', quote)}
-      {widget('clock', clock)}
+      <div className="pb-header-tools">{themeControl}{widget('clock', clock)}</div>
     </header>
-    <div className="pb-navigation">{tabs}{themeControl}</div>
+    <div className="pb-navigation">{tabs}</div>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 포스트잇 보드</h1>
       <div className="pb-upper">
