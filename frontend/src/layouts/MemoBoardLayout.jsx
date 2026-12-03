@@ -21,7 +21,8 @@ export default function MemoBoardLayout({ tabs, themeControl, quote, space, stat
       limits={LIMITS[id]} onSizeChange={(size) => onWidgetSizeChange(id, size)}>{content}</ResizableWidget>
   }
   const clock = slots.clock && cloneElement(slots.clock, { variant: 'compact' })
-  const week = slots.calendar && cloneElement(slots.calendar, { variant: 'week', title: '이번 주' })
+  // SCRUM-53: 감성과 같은 주간/월간 전환. 공통 달력 한 인스턴스가 선택일을 공유한다.
+  const week = slots.calendar && cloneElement(slots.calendar, { variant: 'week', title: '날짜 조회', allowViewSwitch: true })
   return <div className="basic-layout memo-board-layout">
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="mb-header"><a className="mb-brand" href="#main">start.</a><span>오늘을 붙여두는 곳</span>

@@ -165,7 +165,8 @@
 .emotional-layout .emotional-motto { flex: 1 1 240px; text-align: center; font: italic 18px var(--emotional-script); color: var(--color-text-muted); }
 .emotional-layout .calendar { --calendar-today-bg: transparent; --calendar-today-fg: var(--color-text); --calendar-accent: transparent; --calendar-radius: 999px; --calendar-day-size: 14px; --calendar-label-size: 13px; flex-direction: row; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
 .emotional-layout .calendar .calendar-heading { font-family: inherit; font-size: 13px; font-weight: 400; color: var(--color-text-muted); flex-shrink: 0; }
-.emotional-layout .calendar-week { flex: 1 1 260px; }
+/* 두 자리 날짜(일 29)가 줄바꿈되지 않도록 칸 폭을 확보하고, 부족하면 다음 줄로 내린다. */
+.emotional-layout .calendar-week { flex: 1 1 340px; min-width: min(100%, 340px); }
 .emotional-layout .calendar-week-day time { flex-direction: row; justify-content: center; gap: 8px; padding: 7px 0; border: 1px solid transparent; }
 .emotional-layout .calendar-week-day.is-today time { border-color: var(--emotional-olive); }
 .emotional-layout .calendar-week-day.is-today time::after { content: none; }
