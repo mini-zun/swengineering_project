@@ -8,7 +8,7 @@ export default function CalendarMonth({ todayKey, view, weeks, labels, isCurrent
       <button type="button" className="calendar-icon-button" aria-label="이전 달" onClick={onPrevious}><Chevron direction="left" /></button>
       <strong className="calendar-title" aria-live="polite">{title}</strong>
       <button type="button" className="calendar-icon-button" aria-label="다음 달" onClick={onNext}><Chevron direction="right" /></button>
-      <button type="button" className="calendar-today-button" onClick={onToday} disabled={isCurrentMonth && (!onSelectDate || selectedDate === todayKey)} aria-label="오늘로 이동">오늘</button>
+      <button type="button" className="calendar-today-button" onClick={onToday} disabled={isCurrentMonth && (!onSelectDate || selectedDate === todayKey)} aria-label={onSelectDate ? '오늘 날짜의 할 일 보기' : '오늘로 이동'} title={onSelectDate ? '오늘 날짜를 선택하고 오늘 기한의 할 일을 조회합니다.' : '이번 달로 이동합니다.'}>오늘</button>
     </div>
     <table className="calendar-grid">
       <caption className="calendar-sr-only">{title} 달력</caption>

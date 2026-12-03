@@ -156,8 +156,8 @@ export function TodoList({
         </div>
         <span className="sc-caption">생성 순서대로 표시</span>
       </div>
-      {selectedDate && <div className="sc-date-filter" role="status">
-        <span>{selectedDate} 기한 · {visible.length}개 표시</span>
+      {selectedDate && <div className="sc-date-filter">
+        <span role="status">{selectedDate} 기한 · {visible.length}개 표시</span>
         <button type="button" onClick={() => {
           onClearDate?.()
           // 사라지는 해제 버튼 대신 현재 완료 조건으로 초점을 돌린다.

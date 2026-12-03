@@ -159,7 +159,12 @@ export default function App() {
         memos.flush(data.activeSpaceId)
         commit((current) => ({ ...current, activeSpaceId: id }))
       }}
-      onCreate={(name) => { setDateFilter(null); memos.flush(data.activeSpaceId); commit((current) => createSpace(current, name)) }}
+      onCreate={(name) => {
+        memos.flush(data.activeSpaceId)
+        // 이름 검증이 실패하면 공간이 그대로이므로 날짜 조회도 유지한다.
+        commit((current) => createSpace(current, name))
+        setDateFilter(null)
+      }}
       onRename={(id, name) => commit((current) => renameSpace(current, id, name))}
       onDelete={(id) => { setDateFilter(null); commit((current) => deleteSpace(current, id)); memos.forgetSpace(id); quotes.discard(id) }} />}
     quote={<Quote key={activeSpace.id} value={activeSpace.quote}

@@ -22,7 +22,7 @@ export default function Calendar({ todayKey, variant = 'full', title = '달력',
       <button type="button" aria-pressed={viewMode === 'week'} onClick={() => setViewMode('week')}>주간</button>
       <button type="button" aria-pressed={viewMode === 'month'} onClick={() => { if (selectedDate) calendar.goDate(selectedDate); setViewMode('month') }}>월간</button>
     </div>}
-    {showWeek && !showMonth && onSelectDate && <button type="button" className="calendar-today-button" aria-label="오늘로 이동" onClick={goToday} disabled={selectedDate === todayKey}>오늘</button>}
+    {showWeek && !showMonth && onSelectDate && <button type="button" className="calendar-today-button" aria-label="오늘 날짜의 할 일 보기" title="오늘 날짜를 선택하고 오늘 기한의 할 일을 조회합니다." onClick={goToday} disabled={selectedDate === todayKey}>오늘</button>}
     {showWeek && <CalendarWeek todayKey={todayKey} days={selectedDate ? getWeekDates(fromDateKey(selectedDate), weekStart) : calendar.thisWeek} selectedDate={selectedDate} onSelectDate={onSelectDate} />}
     {showMonth && <div className="calendar-card">
       <CalendarMonth todayKey={todayKey} view={calendar.view} weeks={calendar.weeks} labels={weekdayLabels(weekStart)}

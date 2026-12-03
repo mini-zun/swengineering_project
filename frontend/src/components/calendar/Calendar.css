@@ -9,6 +9,7 @@
   --calendar-radius: var(--radius-card, 12px);
   --calendar-subtle-bg: var(--color-surface-subtle, #EFEDE7);
   --calendar-accent: var(--color-accent, #2456D6);
+  --calendar-selected: var(--calendar-accent);
   --calendar-today-bg: var(--calendar-ink);
   --calendar-today-fg: var(--color-bg, #F7F6F3);
   --calendar-weekend-fg: var(--calendar-ink);
@@ -63,8 +64,8 @@
 .calendar .calendar-date-button { padding: 0; width: 100%; border: 0; background: transparent; color: inherit; border-radius: 4px; }
 .calendar .calendar-week-select { display: block; width: 100%; min-height: 44px; padding: 6px 2px; border: 1px solid transparent; background: transparent; color: inherit; border-radius: 4px; }
 .calendar .calendar-week-day time[hidden] { display: none; }
-.calendar .is-selected > .calendar-date-button, .calendar .is-selected > .calendar-week-select { outline: 2px solid var(--color-accent); outline-offset: -2px; font-weight: 700; }
-.calendar .is-today > .calendar-week-select { border-bottom: 3px solid var(--color-accent); }
+.calendar .is-selected > .calendar-date-button, .calendar .is-selected > .calendar-week-select { outline: 2px solid var(--calendar-selected); outline-offset: -2px; font-weight: 700; }
+.calendar .is-today > .calendar-week-select { border-bottom: 3px solid var(--calendar-selected); }
 .calendar-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
 
 .calendar-view-switch { display: flex; flex-wrap: wrap; gap: 6px; }

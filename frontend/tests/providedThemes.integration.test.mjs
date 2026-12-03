@@ -465,6 +465,11 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       assert.match(q('.calendar-selection').textContent, new RegExp(otherDate))
       assert.match(q('.sc-todos .sc-empty small').textContent, /전체 날짜 보기/)
       assert.equal(q('.calendar-today-button').disabled, false)
+      assert.equal(q('.calendar-today-button').getAttribute('aria-label'), '오늘 날짜의 할 일 보기')
+      assert.match(q('.calendar-today-button').title, /오늘 기한/)
+      assert.equal(q('.sc-date-filter').getAttribute('role'), null)
+      assert.equal(q('.sc-date-filter > span').getAttribute('role'), 'status')
+      assert.equal(q('.sc-date-filter > span').querySelector('button'), null)
       await click([...q('.sc-segmented').querySelectorAll('button')].find((node) => node.textContent.trim().startsWith('진행 중')))
       await click(q('.calendar-today-button'))
       assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 1)
@@ -500,6 +505,39 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       await click(clearCalendar)
       assert.ok(window.document.activeElement === q('.calendar'), '날짜 해제 뒤 달력으로 초점 복귀')
       assert.equal(window.document.querySelector('.sc-date-filter'), null)
+    })
+
+    await t.test('새 공간 이름 검증 실패·취소는 날짜 조건을 유지하고 실제 생성 때만 해제한다', async () => {
+      for (const invalidName of ['   ', '검증 B', '가'.repeat(21)]) {
+        const { data } = fixture('emotional')
+        const now = new Date()
+        const key = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+        data.spaces[0].todos[0].dueDate = key
+        data.spaces[0].todos.push({ ...data.spaces[0].todos[0], id: 'other-date', dueDate: null })
+        await mount(data)
+        await click(q('.calendar-week-select[aria-label*="오늘"]'))
+        const snapshot = storage.snapshot()
+        await click(button('+ 새 공간', q('.space-actions')))
+        await input(q('#space-name'), invalidName)
+        await submit(q('dialog form'))
+        assert.ok(q('#space-error').textContent.length > 0)
+        assert.match(q('.sc-date-filter').textContent, new RegExp(key))
+        assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 1)
+        assert.deepEqual(storage.snapshot(), snapshot)
+        await click(button('취소', q('dialog')))
+        assert.match(q('.sc-date-filter').textContent, new RegExp(key))
+        assert.equal(window.document.querySelector('dialog'), null)
+        await click(button('+ 새 공간', q('.space-actions')))
+        await input(q('#space-name'), '새 공간 검증')
+        storage.fail = true
+        await submit(q('dialog form'))
+        assert.equal(window.document.querySelector('.sc-date-filter'), null)
+        assert.equal(window.document.querySelectorAll('.space-tab').length, 3)
+        assert.equal(storage.snapshot().spaces.length, 2)
+        storage.fail = false
+        await click(q('.save-status button'))
+        assert.equal(storage.snapshot().spaces.length, 3)
+      }
     })
 
     await t.test('파손된 저장 원본은 App 재시도 뒤에도 덮어쓰지 않는다', async () => {
