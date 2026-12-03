@@ -72,7 +72,8 @@
 .postit-board-layout .sc-todo-form { background: #eee3c9; border-radius: 1px; }
 .postit-board-layout .widget-memos { padding: 0; }
 /* 제목·보기·선택·크기 컨트롤은 갈색 바탕과 분리해 작은 글자 대비를 확보한다. */
-.postit-board-layout .memo-header, .postit-board-layout .memo-picker, .postit-board-layout .widget-links .sc-section-heading,
+.postit-board-layout .memo-header, .postit-board-layout .memo-picker, .postit-board-layout .widget-links .sc-section-heading { background: var(--pb-paper); padding: 10px; border-radius: 2px; }
+/* 메모·바로가기는 바탕이 갈색이라 모서리 크기 조절 도구에도 종이 배경을 준다. */
 .postit-board-layout :is(.widget-links, .widget-memos) { --widget-tools-bg: var(--pb-paper); }
 .postit-board-layout .memo-card { border-top: 8px solid #30271d0a; }
 .postit-board-layout .memo-text { font-family: 'Noto Serif KR', Georgia, serif; }
@@ -112,6 +113,8 @@
 .postit-board-layout .widget-timer .sc-dialog :is(.sc-text-button, .sc-focus-note) { color: #65513a; }
 .postit-board-layout :is(.widget-clock, .widget-timer) > .widget-resize-tools { --color-text-muted: #fff7d5; --color-accent: #f8e88c; }
 .postit-board-layout :is(.widget-clock, .widget-timer) > .widget-resize-tools button:is(:hover, :focus-visible) { background: #fff7d5; color: #30271d; }
+/* 어두운 시계·타이머 위에서는 기본 크기 버튼과 드래그 치수도 어두운 바탕에 밝은 글자로 둔다. */
+.postit-board-layout :is(.widget-clock, .widget-timer) > .widget-resize-tools :is(.widget-size-reset, .widget-dimensions) { background: var(--pb-dark); color: #fff7d5; }
 .postit-board-layout .widget-timer .sc-timer-actions .sc-button,
 .postit-board-layout .widget-timer .sc-timer-actions .sc-button.sc-stop { background: var(--pb-yellow); color: #30271d; border-color: #b8a268; border-radius: 3px; }
 .postit-board-layout .widget-timer .sc-timer-actions .sc-button:hover:not(:disabled),
