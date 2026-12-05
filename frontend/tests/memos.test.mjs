@@ -4,7 +4,7 @@ import { createDefaultData, createSpace, deleteSpace } from '../src/state/spaces
 import { loadData, saveData, STORAGE_KEY } from '../src/storage/storage.js'
 import {
   MEMO_MAX_COUNT, MEMO_MAX_LENGTH, addMemo, applyMemoSave, deleteMemo, memoLabel, memoLayout, memoSize,
-  setMemoColor, setMemoSize, setMemoView, settleFailedDrafts, updateMemoContent,
+  selectMemo, setMemoColor, setMemoSize, setMemoView, settleFailedDrafts, updateMemoContent,
 } from '../src/state/memos.js'
 import { createMemoAutosave } from '../src/state/memoAutosave.js'
 
@@ -21,6 +21,44 @@ function twoSpaces() {
 }
 
 const memoOf = (data, spaceId, memoId) => data.spaces.find((space) => space.id === spaceId).memos.find((memo) => memo.id === memoId)
+
+test('공간별 선택 메모를 복원하고 선택 메모 삭제 시 이웃으로 이동하며 마지막 선택은 제거한다', () => {
+  let { data, a, b, memoA, memoB } = twoSpaces()
+  const added = addMemo(data, a)
+  data = selectMemo(added.data, a, added.memo.id)
+  assert.equal(data.spaces[0].selectedMemoId, added.memo.id)
+  assert.equal(data.spaces[1].selectedMemoId, undefined)
+  assert.throws(() => selectMemo(data, a, memoB), /메모를 찾을 수 없어요/)
+  const storage = memoryStorage()
+  assert.equal(saveData(data, storage).error, null)
+  assert.deepEqual(loadData(storage).data, data)
+  data = deleteMemo(data, a, added.memo.id)
+  assert.equal(data.spaces[0].selectedMemoId, memoA)
+  data = deleteMemo(data, a, memoA)
+  assert.equal(data.spaces[0].selectedMemoId, undefined)
+  assert.equal(data.spaces[1].id, b)
+  assert.equal(data.spaces[1].memos[0].id, memoB)
+})
+
+test('잘못된 선택 정보만 제거하고 콘텐츠와 원본은 보존하며 읽기·저장을 계속한다', () => {
+  const { data, memoB } = twoSpaces()
+  const storage = memoryStorage(JSON.stringify(data))
+  assert.deepEqual(loadData(storage).data, data)
+  for (const selectedMemoId of [null, 1, '', '없는 ID', memoB]) {
+    const broken = structuredClone(data)
+    broken.spaces[0].selectedMemoId = selectedMemoId
+    const raw = JSON.stringify(broken)
+    const source = memoryStorage(raw)
+    const loaded = loadData(source)
+    assert.equal(loaded.error, null)
+    assert.deepEqual(loaded.data, data)
+    assert.equal(source.raw, raw)
+    const target = memoryStorage()
+    assert.equal(saveData(broken, target).error, null)
+    assert.deepEqual(JSON.parse(target.raw), data)
+    assert.equal(JSON.stringify(broken), raw, '읽기·저장은 전달된 원본 객체도 변경하지 않는다')
+  }
+})
 
 test('줄바꿈·공백·빈 내용·이모지·5,000자 메모를 그대로 저장하고 복원한다', () => {
   const { data: start, a, memoA } = twoSpaces()
