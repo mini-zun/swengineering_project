@@ -4,6 +4,7 @@ import MemoBoardLayout from '../layouts/MemoBoardLayout.jsx'
 import EmotionalLayout from '../layouts/EmotionalLayout.jsx'
 import SidebarCorkLayout from '../layouts/SidebarCorkLayout.jsx'
 import PostitBoardLayout from '../layouts/PostitBoardLayout.jsx'
+import CustomLayout from '../layouts/CustomLayout.jsx'
 
 // 테마 ID → 화면(레이아웃) 컴포넌트. 여기에 등록된 테마만 선택 화면에서 고를 수 있다.
 // 새 테마는 레이아웃을 만든 뒤 이 표에 한 줄을 추가한다. 예: emotional: EmotionalLayout
@@ -16,6 +17,7 @@ export const THEME_RENDERERS = {
   emotional: EmotionalLayout,
   'sidebar-cork': SidebarCorkLayout,
   'postit-board': PostitBoardLayout,
+  custom: CustomLayout,
 }
 
 export const AVAILABLE_THEME_IDS = Object.keys(THEME_RENDERERS)
