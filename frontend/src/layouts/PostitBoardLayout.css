@@ -80,7 +80,7 @@
 .postit-board-layout .widget-dday { --dday-count-size: 34px; padding: 22px 16px 6px; background: #bdd9f3; box-shadow: 2px 5px 6px #30271d30; }
 .postit-board-layout .dday-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'text' 'count' 'actions'; gap: 12px; }
 .postit-board-layout .dday-actions { flex-wrap: wrap; }
-.postit-board-layout .pb-lower { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); align-items: start; gap: 28px; margin-top: 38px; }
+.postit-board-layout .pb-lower { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 28px; margin-top: 38px; }
 .postit-board-layout .widget-links { padding: 0; }
 .postit-board-layout .widget-links .sc-links-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 106px), 1fr)); gap: 14px; }
 .postit-board-layout .sc-link-tile { background: var(--pb-paper); border: 0; border-radius: 1px; box-shadow: 1px 4px 5px #30271d30; }
@@ -130,8 +130,17 @@
 }
 @media (max-width: 740px) {
   .postit-board-layout { padding: 20px 16px 0; }
-  .postit-board-layout .pb-notes, .postit-board-layout .pb-lower { grid-template-columns: minmax(0, 1fr); }
+  .postit-board-layout .pb-notes { grid-template-columns: minmax(0, 1fr); }
   .postit-board-layout .pb-notes { gap: 26px; }
   .postit-board-layout .widget-quote, .postit-board-layout .widget-clock { --widget-default-width: 100%; }
   .postit-board-layout .space-tabs { flex-basis: 100%; }
 }
+
+/* 바로가기는 공간 탭 다음 한 번만 배치한다. 저장 치수는 공통 위젯이 적용한다. */
+.postit-board-layout .pb-shortcuts { display: flex; align-items: flex-start; min-width: 0; margin-bottom: 26px; }
+.postit-board-layout .pb-shortcuts > .widget { --widget-default-width: 100%; margin: 0; }
+.postit-board-layout .pb-lower .widget-timer { --widget-default-width: 520px; }
+
+/* 기본 크기만 두 줄 정도로 제한한다. 저장한 픽셀 크기와 자동 높이는 그대로 따른다.
+   드래그 중에는 미리보기 높이를 사용해 기본 상한 밖으로도 조절할 수 있다. */
+.postit-board-layout .pb-shortcuts[data-default-size="true"] > .widget { max-height: min(var(--widget-height, 380px), var(--widget-max-height)); }
