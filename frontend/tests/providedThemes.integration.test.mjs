@@ -12,7 +12,7 @@ import { addDday } from '../src/state/ddays.js'
 import { THEME_CATALOG } from '../src/themes/catalog.js'
 import { STORAGE_KEY } from '../src/storage/storage.js'
 
-const themes = THEME_CATALOG.map(({ id }) => id)
+const themes = THEME_CATALOG.filter(({ id }) => id !== 'custom').map(({ id }) => id)
 assert.deepEqual(themes, ['basic', 'emotional', 'memo-board', 'sidebar-cork', 'retro-desktop', 'postit-board'])
 
 // 브라우저/실제 사용자 저장소를 사용하지 않는다. 네이티브 모달·배치·픽셀 검증은 별도다.
@@ -507,7 +507,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
         await click(trigger)
         assert.equal(q('#space-theme').value, 'basic')
         assert.equal(q('label[for="space-theme"]').textContent, '테마')
-        assert.deepEqual([...q('#space-theme').options].map((option) => option.value), themes)
+        assert.deepEqual([...q('#space-theme').options].map((option) => option.value), [...themes, 'custom'])
         await input(q('#space-name'), `선택한 테마 ${target}`)
         await input(q('#space-theme'), target)
         const writes = storage.writes
@@ -574,10 +574,10 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       await input(q('#space-name'), '유효한 이름')
       // 준비되지 않은 테마가 이벤트로 전달되더라도 생성 전에 거부한다.
       const unavailable = window.document.createElement('option')
-      unavailable.value = 'custom'
+      unavailable.value = 'future-theme'
       unavailable.textContent = '준비 중'
       q('#space-theme').append(unavailable)
-      await input(q('#space-theme'), 'custom')
+      await input(q('#space-theme'), 'future-theme')
       await submit(q('.space-dialog form'))
       assert.match(q('#space-error').textContent, /사용 가능한 테마/)
       assert.equal(q('#space-name').value, '유효한 이름')

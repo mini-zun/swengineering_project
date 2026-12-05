@@ -11,17 +11,16 @@ function memoryStorage() {
   return { raw: null, getItem(key) { assert.equal(key, STORAGE_KEY); return this.raw }, setItem(key, value) { assert.equal(key, STORAGE_KEY); this.raw = value } }
 }
 
-test('선택 목록은 기본 디자인과 추가 5개 디자인을 이름·설명·미리보기와 함께 제공한다', () => {
-  assert.deepEqual(THEME_CATALOG.map((theme) => theme.id), ['basic', 'emotional', 'memo-board', 'sidebar-cork', 'retro-desktop', 'postit-board'])
-  assert.equal(new Set(THEME_CATALOG.map((theme) => theme.name)).size, 6)
+test('선택 목록은 제공 테마 6개와 사용자 꾸미기를 이름·설명·미리보기와 함께 제공한다', () => {
+  assert.deepEqual(THEME_CATALOG.map((theme) => theme.id), ['basic', 'emotional', 'memo-board', 'sidebar-cork', 'retro-desktop', 'postit-board', 'custom'])
+  assert.equal(new Set(THEME_CATALOG.map((theme) => theme.name)).size, 7)
   for (const theme of THEME_CATALOG) {
     assert.ok(THEME_IDS.includes(theme.id) && isThemeId(theme.id))
     assert.ok(theme.name.trim() && theme.description.trim())
     assert.match(theme.preview.shape, /^(hero|board|paper-board|sidebar|desktop|notes)$/)
     for (const key of ['bg', 'surface', 'ink', 'accent']) assert.match(theme.preview[key], /^#[0-9a-f]{6}$/)
   }
-  // 사용자 꾸미기는 예약 ID이고 제공 테마 목록에는 넣지 않는다.
-  assert.ok(!THEME_CATALOG.some((theme) => theme.id === 'custom'))
+  assert.equal(themeName('custom'), '사용자 꾸미기')
   assert.equal(themeName('basic'), '미니멀 페이퍼')
   assert.equal(themeName('future-theme'), 'future-theme')
 })

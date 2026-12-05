@@ -12,7 +12,7 @@ import { addDday } from '../src/state/ddays.js'
 import { THEME_CATALOG } from '../src/themes/catalog.js'
 import { STORAGE_KEY } from '../src/storage/storage.js'
 
-const themes = THEME_CATALOG.map(({ id }) => id)
+const themes = THEME_CATALOG.filter(({ id }) => id !== 'custom').map(({ id }) => id)
 assert.deepEqual(themes, ['basic', 'emotional', 'memo-board', 'sidebar-cork', 'retro-desktop', 'postit-board'])
 
 // 브라우저/실제 사용자 저장소를 사용하지 않는다. 네이티브 모달·배치·픽셀 검증은 별도다.
