@@ -163,7 +163,7 @@
 .emotional-layout .emotional-week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 44px; margin-top: 18px; padding-bottom: 6px; border-bottom: 1px solid var(--color-border); }
 .emotional-layout .widget-calendar { --widget-default-width: calc((100% - 44px) * 58 / 97); border-radius: 0; }
 .emotional-layout .emotional-motto { flex: 1 1 240px; text-align: center; font: italic 18px var(--emotional-script); color: var(--color-text-muted); }
-.emotional-layout .calendar { --calendar-today-bg: transparent; --calendar-today-fg: var(--color-text); --calendar-accent: transparent; --calendar-radius: 999px; --calendar-day-size: 14px; --calendar-label-size: 13px; flex-direction: row; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+.emotional-layout .calendar { --calendar-today-bg: transparent; --calendar-today-fg: var(--color-text); --calendar-accent: transparent; --calendar-selected: var(--emotional-olive); --calendar-radius: 999px; --calendar-day-size: 14px; --calendar-label-size: 13px; flex-direction: row; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
 .emotional-layout .calendar .calendar-heading { font-family: inherit; font-size: 13px; font-weight: 400; color: var(--color-text-muted); flex-shrink: 0; }
 .emotional-layout .calendar-week { flex: 1 1 260px; }
 .emotional-layout .calendar-week-day time { flex-direction: row; justify-content: center; gap: 8px; padding: 7px 0; border: 1px solid transparent; }
@@ -191,3 +191,11 @@
   .emotional-layout .calendar-week-day time { flex-direction: column; gap: 0; }
   .emotional-layout { --memo-padding: 26px 20px 16px; }
 }
+
+/* 기본 높이는 내용에 맞추고 저장 높이·최대 높이의 내부 스크롤은 공통 위젯이 유지한다. */
+.emotional-layout .widget-quote .quote-text { font-size: 26px; line-height: 1.5; }
+.emotional-layout .widget-quote { padding: 4px 8px; }
+.emotional-layout .widget-links { padding: 14px 18px 4px; }
+.emotional-layout .sc-link-add:only-child { min-height: 0; padding: 6px; flex-direction: row; }
+.emotional-layout .calendar--month, .emotional-layout .calendar--full { flex-direction: column; align-items: stretch; }
+.emotional-layout .calendar-card { min-width: 0; width: 100%; }
