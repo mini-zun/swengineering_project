@@ -4,8 +4,8 @@ import { DEFAULT_THEME_ID } from '../state/themes.js'
 
 const BASIC_LIMITS = {
   clock: { minWidth: 240, minHeight: 150, maxWidth: 1200, maxHeight: 600 },
-  quote: { minWidth: 240, minHeight: 140, maxWidth: 1200, maxHeight: 900 },
-  links: { minWidth: 280, minHeight: 180, maxWidth: 1200, maxHeight: 1200 },
+  quote: { minWidth: 240, minHeight: 110, maxWidth: 1200, maxHeight: 900 },
+  links: { minWidth: 280, minHeight: 140, maxWidth: 1200, maxHeight: 1200 },
   todos: { minWidth: 280, minHeight: 240, maxWidth: 1200, maxHeight: 1200 },
   memos: { minWidth: 280, minHeight: 240, maxWidth: 1200, maxHeight: 1200 },
   timer: { minWidth: 280, minHeight: 240, maxWidth: 1200, maxHeight: 1200 },
@@ -20,7 +20,7 @@ export default function BasicLayout({ tabs, themeControl, quote, space, status, 
       contextId={`${space.id}:${themeId}`} limits={BASIC_LIMITS[id]} centered={id === 'clock' || id === 'quote'}
       onSizeChange={(size) => onWidgetSizeChange(id, size)}>{content}</ResizableWidget>
   }
-  return <div className="basic-layout">
+  return <div className="basic-layout minimal-paper-layout">
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="app-header">
       {tabs}
