@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { characterCount } from '../../state/spaces.js'
+import { DEFAULT_THEME_ID } from '../../state/themes.js'
+import './SpaceTabs.css'
 
-function SpaceDialog({ mode, space, onSubmit, onDismiss, navigationRef }) {
+function SpaceDialog({ mode, space, themeOptions, onSubmit, onDismiss, navigationRef }) {
   const dialog = useRef(null)
   const [name, setName] = useState(space?.name ?? '')
+  const [themeId, setThemeId] = useState(DEFAULT_THEME_ID)
   const [error, setError] = useState('')
   const deleting = mode === 'delete'
   const title = deleting ? '공간 삭제' : mode === 'rename' ? '공간 이름 변경' : '새 공간 만들기'
@@ -20,8 +23,10 @@ function SpaceDialog({ mode, space, onSubmit, onDismiss, navigationRef }) {
         if (element.open) return // StrictMode에서 다시 열린 대화상자의 초점을 유지한다.
         const canRestore = previousFocus?.isConnected && !previousFocus.disabled
         if (canRestore) previousFocus.focus()
-        if (navigation?.isConnected && (!canRestore || document.activeElement !== previousFocus)) {
-          navigation.querySelector('.space-tab[aria-pressed="true"]')?.focus()
+        // 생성 시 선택한 테마로 레이아웃이 바뀌면 이전 내비게이션도 교체된다.
+        const currentNavigation = navigation?.isConnected ? navigation : document.querySelector('.space-navigation')
+        if (!canRestore || document.activeElement !== previousFocus) {
+          currentNavigation?.querySelector('.space-tab[aria-pressed="true"]')?.focus()
         }
       })
     }
@@ -29,17 +34,31 @@ function SpaceDialog({ mode, space, onSubmit, onDismiss, navigationRef }) {
 
   function submit(event) {
     event.preventDefault()
-    try { onSubmit(name); onDismiss() }
+    try {
+      if (mode === 'create' && !themeOptions.some((theme) => theme.id === themeId && theme.available)) {
+        throw new Error('사용 가능한 테마를 선택해 주세요.')
+      }
+      onSubmit(name, themeId)
+      onDismiss()
+    }
     catch (failure) { setError(failure.message) }
   }
 
-  return <dialog ref={dialog} aria-labelledby="space-dialog-title" onCancel={(event) => { event.preventDefault(); onDismiss() }}>
+  return <dialog ref={dialog} className="space-dialog" aria-labelledby="space-dialog-title" onCancel={(event) => { event.preventDefault(); onDismiss() }}>
     <form onSubmit={submit} onKeyDown={(event) => { if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault() }}>
       <h2 id="space-dialog-title">{title}</h2>
       {deleting ? <p>‘{space.name}’ 공간과 포함된 바로가기·할 일·메모·집중 기록이 모두 삭제돼요. 진행 중인 집중도 종료돼요. 삭제할까요?</p> : <>
         <label htmlFor="space-name">공간 이름</label>
         <input id="space-name" value={name} onChange={(event) => setName(event.target.value)} autoFocus aria-describedby="space-name-help space-error" aria-invalid={Boolean(error)} />
         <p id="space-name-help" className="hint">{characterCount(name.trim())}/20자 · 같은 이름은 사용할 수 없어요.</p>
+        {mode === 'create' && <>
+          <label htmlFor="space-theme">테마</label>
+          <select id="space-theme" value={themeId} onChange={(event) => setThemeId(event.target.value)} aria-describedby="space-error">
+            {themeOptions.map((theme) => <option key={theme.id} value={theme.id} disabled={!theme.available}>
+              {theme.name}{!theme.available && ' · 준비 중'}
+            </option>)}
+          </select>
+        </>}
       </>}
       <p id="space-error" className="error" role="alert">{error}</p>
       <div className="dialog-actions"><button type="button" onClick={onDismiss} autoFocus={deleting}>취소</button>
@@ -48,7 +67,7 @@ function SpaceDialog({ mode, space, onSubmit, onDismiss, navigationRef }) {
   </dialog>
 }
 
-export default function SpaceTabs({ spaces, activeSpaceId, onSelect, onCreate, onRename, onDelete }) {
+export default function SpaceTabs({ spaces, activeSpaceId, themeOptions = [], onSelect, onCreate, onRename, onDelete }) {
   const navigationRef = useRef(null)
   const activeTabRef = useRef(null)
   const [editing, setEditing] = useState(null)
@@ -66,8 +85,8 @@ export default function SpaceTabs({ spaces, activeSpaceId, onSelect, onCreate, o
       <button onClick={() => setEditing({ mode: 'rename', space: active })}>이름 변경</button>
       <button disabled={spaces.length === 1} title={spaces.length === 1 ? '마지막 공간은 삭제할 수 없어요.' : '현재 공간 삭제'}
         onClick={() => setEditing({ mode: 'delete', space: active })}>삭제</button></div>
-    {editing && <SpaceDialog {...editing} navigationRef={navigationRef} onDismiss={() => setEditing(null)} onSubmit={(name) => {
-      if (editing.mode === 'create') onCreate(name)
+    {editing && <SpaceDialog {...editing} themeOptions={themeOptions} navigationRef={navigationRef} onDismiss={() => setEditing(null)} onSubmit={(name, themeId) => {
+      if (editing.mode === 'create') onCreate(name, themeId)
       else if (editing.mode === 'rename') onRename(editing.space.id, name)
       else onDelete(editing.space.id)
     }} />}

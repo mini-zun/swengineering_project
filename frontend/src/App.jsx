@@ -151,7 +151,7 @@ export default function App() {
         onRetry={() => commit((current) => current)} />,
       memos: <MemoWidget space={activeSpace} layout={memoLayout(data, themeId)} memos={memos} persisted={session.status === 'saved'} />,
     }}
-    tabs={<SpaceTabs spaces={data.spaces} activeSpaceId={data.activeSpaceId}
+    tabs={<SpaceTabs spaces={data.spaces} activeSpaceId={data.activeSpaceId} themeOptions={themes.options}
       onSelect={(id) => {
         if (!data.spaces.some((space) => space.id === id)) return
         // 이전 공간의 대기 중인 메모를 원래 공간에 먼저 저장한다.
@@ -159,11 +159,17 @@ export default function App() {
         memos.flush(data.activeSpaceId)
         commit((current) => ({ ...current, activeSpaceId: id }))
       }}
-      onCreate={(name) => {
+      onCreate={(name, selectedThemeId) => {
+        if (!AVAILABLE_THEME_IDS.includes(selectedThemeId)) throw new Error('사용 가능한 테마를 선택해 주세요.')
         memos.flush(data.activeSpaceId)
-        // 이름 검증이 실패하면 공간이 그대로이므로 날짜 조회도 유지한다.
-        commit((current) => createSpace(current, name))
+        // 공간과 테마를 함께 저장해 재시도가 새 ID의 공간을 추가하지 않게 한다.
+        const result = commit((current) => {
+          const next = createSpace(current, name)
+          return setSpaceTheme(next, next.activeSpaceId, selectedThemeId)
+        })
+        // 검증 예외 때는 유지하고, 저장 실패여도 새 공간이 반영된 뒤에는 해제한다.
         setDateFilter(null)
+        return result
       }}
       onRename={(id, name) => commit((current) => renameSpace(current, id, name))}
       onDelete={(id) => { setDateFilter(null); commit((current) => deleteSpace(current, id)); memos.forgetSpace(id); quotes.discard(id) }} />}
