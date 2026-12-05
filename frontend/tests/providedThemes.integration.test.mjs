@@ -622,7 +622,9 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       assert.ok(q('.space-tab[aria-pressed="true"]') === selected, '성공한 재시도도 기존 공간을 저장한다')
       assert.deepEqual(saved.spaceThemes, { ...data.spaceThemes, [space.id]: 'emotional' })
       assert.deepEqual(saved.spaces[0], data.spaces[0])
-      assert.match(q('.save-status').textContent, /저장됨/)
+      // SCRUM-54: 재시도에 성공하면 실패 안내와 재시도 버튼이 사라지고, 하단 성공 문구는 표시하지 않는다.
+      assert.equal(q('.save-status').textContent, '')
+      assert.equal(window.document.querySelector('.save-status button'), null)
       await mount(null, storage)
       assert.equal(storage.snapshot().activeSpaceId, space.id)
       assert.equal(storage.snapshot().spaces.length, 2)
