@@ -28,7 +28,7 @@ export default function MemoBoardLayout({ tabs, themeControl, quote, space, stat
       <div className="mb-header-tools">{widget('clock', clock)}{themeControl}</div></header>
     <main id="main" className="mb-board" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <div className="mb-board-top">
-        <div className="mb-space-paper"><p>MY LITTLE BOARD</p><h1>{space.name}</h1><span>나에게 필요한 것들을 한곳에.</span></div>
+        <div className="mb-space-paper"><p>나의 작은 보드</p><h1>{space.name}</h1><span>나에게 필요한 것들을 한곳에.</span></div>
         <div className="mb-tabs">{tabs}</div>
       </div>
       <div className="mb-columns">
@@ -38,8 +38,7 @@ export default function MemoBoardLayout({ tabs, themeControl, quote, space, stat
       </div>
       <div className="mb-week-row">{widget('calendar', week)}{widget('quote', quote)}</div>
       <div className="mb-support">{widget('timer', slots.timer)}{widget('dday', slots.dday)}</div>
-      <p className="mb-resize-hint">영역 오른쪽 아래에서 크기 조절 · 손잡이에 초점을 두고 방향키로도 조절할 수 있어요.</p>
-      <footer className="app-footer">{status}<p>로그인 없이 이 브라우저에 저장됩니다.</p></footer>
+      <footer className="app-footer">{status}</footer>
     </main>
   </div>
 }

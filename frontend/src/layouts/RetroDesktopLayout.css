@@ -23,7 +23,7 @@
   background: #4e7c7c; font-family: 'Malgun Gothic', 'Noto Sans KR', sans-serif; font-size: 13px;
   display: flex; flex-direction: column;
 }
-.retro-desktop-layout .rd-header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 20px; }
+.retro-desktop-layout .rd-header { padding-right: var(--theme-button-space); display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 20px; }
 .retro-desktop-layout .rd-brand { color: #fff; font-size: 18px; font-weight: 700; text-decoration: none; text-shadow: 1px 2px #2b5353; }
 .retro-desktop-layout .rd-brand span { color: #ffffb1; font-size: 24px; }
 .retro-desktop-layout .rd-header h1 { color: #fff; font-size: 13px; flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 400; }
@@ -48,7 +48,8 @@
 .retro-desktop-layout .rd-titlebar > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .retro-desktop-layout .rd-titlebar > span:last-child { flex-shrink: 0; }
 .retro-desktop-layout .widget-content { padding: 0 4px 8px; }
-.retro-desktop-layout .widget-resize-footer { background: #c0c0c0; margin-top: 2px; }
+.retro-desktop-layout .resizable-widget { --widget-tools-bg: #c0c0c0; }
+.retro-desktop-layout .widget-resize-tools :is(.widget-size-reset, .widget-dimensions) { background: #c0c0c0; color: #17172b; }
 .retro-desktop-layout .rd-workspace .widget-links { background: transparent; border-color: transparent; box-shadow: none; }
 .retro-desktop-layout .widget-links .rd-titlebar, .retro-desktop-layout .widget-links .sc-section-heading { background: #c0c0c0; color: #17172b; padding: 6px; }
 .retro-desktop-layout .sc-section-heading { gap: 8px; }

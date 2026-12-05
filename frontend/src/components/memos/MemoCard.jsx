@@ -41,7 +41,7 @@ export default function MemoCard({ memo, label, size, draft, persisted, onChange
       onChange={(event) => onChange(event.target.value)} aria-invalid={state === 'invalid'} aria-describedby={`${id}-status`} />
     <div className="memo-toolbar">
       <MemoColorPicker name={`${id}-color`} value={color} onChange={onColor} />
-      <SizeSelect className="memo-size" label={`${label} 크기`} value={size} onChange={onSize} />
+      <SizeSelect className="memo-size" label={`${label} 크기`} shortLabel="크기" value={size} onChange={onSize} />
     </div>
     <div className="memo-status" data-state={state}>
       <p id={`${id}-status`} role={state === 'failed' || state === 'invalid' ? 'alert' : 'status'}>{statusText(draft, persisted)}</p>

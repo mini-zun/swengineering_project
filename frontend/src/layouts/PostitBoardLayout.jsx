@@ -28,9 +28,9 @@ export default function PostitBoardLayout({ tabs, themeControl, quote, space, st
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="pb-header" aria-label="오늘의 문구와 시간">
       {widget('quote', quote)}
-      {widget('clock', clock)}
+      <div className="pb-header-tools">{themeControl}{widget('clock', clock)}</div>
     </header>
-    <div className="pb-navigation">{tabs}{themeControl}</div>
+    <div className="pb-navigation">{tabs}</div>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 포스트잇 보드</h1>
       <section className="pb-shortcuts" aria-label="바로가기" data-default-size={(widgetSizes.links ?? 'm') === 'm'}>
@@ -50,7 +50,6 @@ export default function PostitBoardLayout({ tabs, themeControl, quote, space, st
         {widget('calendar', calendar)}
       </section>
     </main>
-    <p className="pb-resize-hint">오른쪽 아래 모서리를 드래그하거나 손잡이에서 방향키로 크기를 조절하세요.</p>
-    <footer className="app-footer">{status}<p>로그인 없이 이 브라우저에 저장됩니다.</p></footer>
+    <footer className="app-footer">{status}</footer>
   </div>
 }

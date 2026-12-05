@@ -9,10 +9,10 @@ function ThemePreview({ preview }) {
   </span>
 }
 
-// 테마 버튼. 레이아웃이 원하는 위치에 배치한다. 대화상자는 App이 레이아웃 밖에 두어 테마가 바뀌어도 닫히지 않는다.
+// 테마 버튼. 모든 레이아웃이 상단 오른쪽 끝에 둔다(SCRUM-54). 색·테두리는 각 테마 CSS가 정한다. 대화상자는 App이 레이아웃 밖에 두어 테마가 바뀌어도 닫히지 않는다.
 export function ThemeButton({ onOpen, themeName }) {
   return <button type="button" className="theme-button" data-theme-button aria-haspopup="dialog" onClick={onOpen}
-    title="이 공간의 테마 바꾸기">테마<span className="visually-hidden">: {themeName}</span></button>
+    title="이 공간의 테마 변경">테마 변경<span className="visually-hidden"> (현재: {themeName})</span></button>
 }
 
 // options: themeOptions()의 결과. onSelect(themeId)와 onRetry()는 { error }를 돌려준다.

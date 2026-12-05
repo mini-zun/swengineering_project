@@ -467,7 +467,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
         assert.equal(storage.snapshot().spaces[0].memos.length, 1)
         assert.equal(storage.snapshot().spaces[0].todos.length, 1)
         assert.equal(q('.memo-status').dataset.state, 'saved')
-        assert.match(q('.save-status').textContent, /저장됨/)
+        assert.equal(q('.save-status').textContent, '', '저장되면 실패 안내가 사라지고 평소 문구는 표시하지 않는다')
         await mount(null, storage)
         assert.equal(q('.memo-text').value, '최신 실패 초안\n덮어쓰지 않기')
         assert.equal(q('[data-widget="todos"]').dataset.size, 'm')

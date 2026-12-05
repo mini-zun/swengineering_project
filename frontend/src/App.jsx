@@ -180,9 +180,8 @@ export default function App() {
       onDraftChange={(content) => quotes.edit(activeSpace.id, content)}
       onCancel={() => quotes.discard(activeSpace.id)}
       onSave={() => quotes.save(activeSpace.id)} />}
+    // SCRUM-54: 평소에는 하단 저장 문구를 표시하지 않고, 저장 실패 안내와 재시도만 보여 준다.
     status={<div className="save-status" role="status">
-      {session.status === 'saved' && '저장됨 · 이 브라우저에 보관돼요'}
-      {session.status === 'new' && '공간을 만들거나 문구를 입력하며 시작해 보세요.'}
       {session.status === 'failed' && <><span>저장하지 못했어요. 새로고침하면 저장하지 못한 내용이 사라질 수 있어요. {session.saveError}</span>
         <button onClick={() => { memos.retryAll(); commit((current) => current) }}>저장 재시도</button></>}
     </div>} />
