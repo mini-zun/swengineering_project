@@ -123,6 +123,22 @@
 .sidebar-cork-layout .memo-card { position: relative; margin-top: 6px; }
 .sidebar-cork-layout .memo-card::before { content: ''; position: absolute; width: 8px; height: 8px; border-radius: 50%; left: calc(50% - 4px); top: -4px; background: radial-gradient(circle at 30% 25%, #faf1c8, #ab924b); box-shadow: 1px 2px 2px #51371b55; pointer-events: none; }
 .sidebar-cork-layout .memo-empty { background: #f9e99c; border-radius: 1px; box-shadow: var(--memo-shadow); border: 1px solid #dfcc86; }
+/* 한 장 보기는 바깥 위젯 → 내용 → 선택 카드까지 남는 높이를 전달한다.
+   고정 높이가 없을 때는 기존 크기 단계를 사용하고, 작아지면 내용 영역에서 스크롤한다. */
+.sidebar-cork-layout .widget-memos > .widget-content { display: flex; flex-direction: column; }
+.sidebar-cork-layout .memo-widget[data-view="sheet"],
+.sidebar-cork-layout .memo-sheet { flex: 1 1 auto; min-height: 0; }
+/* 카드는 최소 입력 높이와 도구·상태를 담는다. 넘치는 높이는 바깥 내용 영역이 스크롤한다. */
+.sidebar-cork-layout .memo-sheet > .memo-card { flex: 1 1 auto; }
+.sidebar-cork-layout .memo-header,
+.sidebar-cork-layout .memo-error,
+.sidebar-cork-layout .memo-picker,
+.sidebar-cork-layout .memo-toolbar,
+.sidebar-cork-layout .memo-status { flex-shrink: 0; }
+.sidebar-cork-layout .memo-sheet .memo-text { flex: 1 1 var(--_memo-height, var(--_memo-height-m)); height: auto; min-height: 80px; }
+/* 개별 카드의 너비·높이를 늘려 칸을 채우지 않는다. 좁은 영역에서는 너비만 제한한다. */
+.sidebar-cork-layout .memo-board { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.sidebar-cork-layout .memo-board > .memo-card { flex: 0 0 var(--memo-board-min-width, 240px); max-width: 100%; }
 .sidebar-cork-layout .widget-timer {
   --sc-focus-text: #fff8df;
   --color-text: #fff8df;

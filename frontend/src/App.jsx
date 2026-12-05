@@ -54,7 +54,7 @@ export default function App() {
   // 자동 저장처럼 렌더 사이에 일어나는 변경이 서로 덮어쓰지 않도록 가장 최근 데이터를 따로 들고 있는다.
   const latest = useRef(session.data)
   useEffect(() => { latest.current = session.data }, [session.data])
-  const memos = useMemos(commit, themeId)
+  const memos = useMemos(commit, themeId, data)
   const quotes = useQuotes(commit)
   useEffect(() => {
     if (session.status !== 'new') return

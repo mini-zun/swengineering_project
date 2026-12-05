@@ -70,10 +70,25 @@ export function setMemoColor(data, spaceId, memoId, color) {
 export function deleteMemo(data, spaceId, memoId) {
   const space = findSpace(data, spaceId)
   if (!space.memos.some((memo) => memo.id === memoId)) throw new Error('메모를 찾을 수 없어요.')
+  const index = space.memos.findIndex((memo) => memo.id === memoId)
+  const remaining = space.memos.filter((memo) => memo.id !== memoId)
+  const updated = { ...space, memos: remaining }
+  if (space.selectedMemoId === memoId) {
+    const next = remaining[index] ?? remaining[index - 1]
+    if (next) updated.selectedMemoId = next.id
+    else delete updated.selectedMemoId
+  }
   return {
     ...removeMemoSizes(data, [memoId]),
-    spaces: data.spaces.map((item) => item.id === spaceId ? { ...item, memos: item.memos.filter((memo) => memo.id !== memoId) } : item),
+    spaces: data.spaces.map((item) => item.id === spaceId ? updated : item),
   }
+}
+
+export function selectMemo(data, spaceId, memoId) {
+  const space = findSpace(data, spaceId)
+  if (!space.memos.some((memo) => memo.id === memoId)) throw new Error('메모를 찾을 수 없어요.')
+  if (space.selectedMemoId === memoId) return data
+  return { ...data, spaces: data.spaces.map((item) => item.id === spaceId ? { ...item, selectedMemoId: memoId } : item) }
 }
 
 // 공간 삭제에서도 모든 테마의 해당 메모 크기만 정리한다. 다른 화면 설정은 보존한다.
