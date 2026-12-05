@@ -273,3 +273,5 @@
 .widget .sc-todo-list { max-height: 330px; overflow-y: auto; }
 .widget .sc-todo-form-bottom { flex-wrap: wrap; }
 .widget .sc-todo-form-bottom label { margin: 0; min-width: 0; }
+
+.sc-date-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; font-size: 13px; }
