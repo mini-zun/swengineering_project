@@ -297,6 +297,7 @@ App의 links·todos·timer 슬롯에 연결합니다. 각 컴포넌트는 독자
 
 공통 버튼·폼·대화상자는 components/productivity/components.css,
 각 기능은 SiteLinks.css·TodoList.css·FocusTimer.css로 나뉩니다.
+`SiteLinks.showAddTile`은 기본값 true인 표시 옵션입니다. App에서 미니멀 페이퍼에만 false를 전달해 제목 옆 추가 버튼 하나와 짧은 빈 목록 안내를 제공합니다. 등록·취소·검증·실패 재시도는 공통 동작을 사용합니다. 미니멀 페이퍼의 시계·문구 기본 높이와 간격은 `.minimal-paper-layout`에서 줄이며, 저장된 픽셀 크기는 유지합니다(SCRUM-55 / #37).
 기본 팔레트는 미니멀 페이퍼(배경 #F7F6F3, 글자 #1C1C1A, 보조 #5E5D58, 테두리 #E2E0DA, 강조 #2456D6)입니다.
 테마는 --sc-text, --sc-muted, --sc-line, --sc-accent, --sc-surface 등의 변수를 재정의합니다.
 

@@ -117,6 +117,91 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
   }
   async function closeTheme() { await click(q('.theme-dialog .dialog-actions button')) }
   try {
+    await t.test('미니멀 페이퍼만 제목 옆 추가 버튼으로 통합하고 다른 테마의 추가 타일을 유지한다', async () => {
+      for (const theme of themes) {
+        const { data } = fixture(theme)
+        data.spaces[0].links = []
+        await mount(data)
+        const links = q('.sc-links')
+        assert.equal(links.querySelectorAll('.sc-section-heading button').length, 1)
+        assert.equal(links.querySelectorAll('.sc-link-add').length, theme === 'basic' ? 0 : 1)
+        assert.equal(links.querySelectorAll('.sc-links-empty').length, theme === 'basic' ? 1 : 0)
+        assert.equal(window.document.querySelectorAll('.minimal-paper-layout').length, theme === 'basic' ? 1 : 0)
+        await click(button('바로가기 추가', links))
+        await input(q('.sc-dialog input:not([inputmode])'), '학교 한글😀')
+        await input(q('.sc-dialog input[inputmode="url"]'), 'example.com')
+        await submit(q('.sc-dialog form'))
+        assert.equal(window.document.querySelector('.sc-dialog'), null)
+        assert.equal(q('.sc-site-info strong').textContent, '학교 한글😀')
+        assert.equal(storage.snapshot().spaces[0].links[0].url, 'https://example.com/')
+        assert.equal(q('.sc-links').querySelectorAll('.sc-link-add').length, theme === 'basic' ? 0 : 1)
+        assert.equal(window.document.querySelector('.sc-links-empty'), null)
+        await mount(null, storage)
+        assert.equal(q('.sc-site-info strong').textContent, '학교 한글😀')
+      }
+    })
+
+    await t.test('미니멀 페이퍼의 단일 추가 버튼은 취소·검증·실패 입력 보존·중복 없는 재시도를 연결한다', async () => {
+      const { data } = fixture()
+      data.spaces[0].links = []
+      await mount(data)
+      const trigger = button('바로가기 추가', q('.sc-links'))
+      trigger.focus()
+      await click(trigger)
+      await input(q('.sc-dialog input:not([inputmode])'), '취소할 초안')
+      await click(button('취소', q('.sc-dialog')))
+      assert.deepEqual(storage.snapshot(), data)
+      assert.ok(window.document.activeElement === trigger, '제목 옆 버튼에 초점을 돌려준다')
+      await click(trigger)
+      await submit(q('.sc-dialog form'))
+      assert.match(q('.sc-error').textContent, /사이트 이름/)
+      await input(q('.sc-dialog input:not([inputmode])'), '검증 링크')
+      await input(q('.sc-dialog input[inputmode="url"]'), 'javascript:alert(1)')
+      await submit(q('.sc-dialog form'))
+      assert.ok(q('.sc-error').textContent.length > 0)
+      assert.equal(q('.sc-dialog input[inputmode="url"]').value, 'javascript:alert(1)')
+      assert.deepEqual(storage.snapshot(), data)
+      await input(q('.sc-dialog input[inputmode="url"]'), 'https://example.com/')
+      storage.fail = true
+      await submit(q('.sc-dialog form'))
+      assert.match(q('.sc-error').textContent, /브라우저 저장 공간이 부족해요/)
+      assert.equal(q('.sc-dialog input:not([inputmode])').value, '검증 링크')
+      assert.equal(q('.sc-dialog input[inputmode="url"]').value, 'https://example.com/')
+      assert.equal(q('.sc-links').querySelectorAll('.sc-link-tile').length, 1)
+      const pendingLabel = q('.sc-site-anchor').getAttribute('aria-label')
+      assert.deepEqual(storage.snapshot(), data)
+      await submit(q('.sc-dialog form'))
+      assert.equal(q('.sc-links').querySelectorAll('.sc-link-tile').length, 1)
+      storage.fail = false
+      await click(button('저장 재시도', q('.sc-dialog')))
+      assert.equal(window.document.querySelector('.sc-dialog'), null)
+      assert.equal(storage.snapshot().spaces[0].links.length, 1)
+      const id = storage.snapshot().spaces[0].links[0].id
+      await mount(null, storage)
+      assert.equal(storage.snapshot().spaces[0].links[0].id, id)
+      assert.equal(q('.sc-site-anchor').getAttribute('aria-label'), pendingLabel)
+    })
+
+    await t.test('미니멀 페이퍼의 기본 여백 변경은 저장된 시계·문구·바로가기 치수와 내용을 유지한다', async () => {
+      let { data, a } = fixture()
+      data.spaces[0].quote = '긴 한글 문구😀\n'.repeat(30)
+      const sizes = { clock: { width: 700, height: 330 }, quote: { width: 600, height: 410 }, links: { width: 1000, height: 350 } }
+      for (const [widgetId, size] of Object.entries(sizes)) data = setWidgetSize(data, { spaceId: a, themeId: 'basic', widgetId, size })
+      await mount(data)
+      for (const [widgetId, size] of Object.entries(sizes)) {
+        const node = q(`[data-widget="${widgetId}"]`)
+        assert.equal(node.style.getPropertyValue('--widget-width'), `${size.width}px`)
+        assert.equal(node.style.getPropertyValue('--widget-height'), `${size.height}px`)
+        assert.ok(node.querySelector('.widget-size-reset'))
+      }
+      assert.equal(q('.quote-text').textContent, data.spaces[0].quote)
+      assert.deepEqual(storage.snapshot(), data)
+      assert.equal(storage.writes, 0)
+      await mount(null, storage)
+      assert.deepEqual(storage.snapshot(), data)
+      assert.equal(q('[data-widget="quote"]').style.getPropertyValue('--widget-height'), '410px')
+    })
+
     await t.test('30개 방향의 테마 전환에서 내용·설정·ID를 보존하고 재마운트로 선택을 복원한다', async () => {
       for (const from of themes) {
         for (const to of themes.filter((id) => id !== from)) {
