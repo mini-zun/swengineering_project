@@ -1,0 +1,34 @@
+/* 제공 테마의 토큰·장식을 유지하고 편집 도구에만 공통 배치를 적용한다. */
+:root { --theme-button-space: 240px; }
+:root .theme-edit-button[data-edit-button] { position: absolute; top: 16px; right: 124px; z-index: 5; width: 92px; height: 36px; min-height: 36px; margin: 0; padding: 0 8px; font-size: 13px; }
+.theme-editor-panel { position: fixed; z-index: 15; right: 16px; top: 64px; width: min(340px, calc(100vw - 32px)); max-height: calc(100dvh - 88px); overflow: auto; padding: 18px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 8px 32px #0002; text-align: left; font-family: var(--font-base); }
+.theme-editor-heading, .theme-editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.theme-editor-heading { justify-content: space-between; margin-bottom: 12px; }
+.theme-editor-panel h2 { font-size: 17px; margin: 0; }
+.theme-editor-panel button { font-size: 12px; }
+.theme-editor-panel select { display: block; width: 100%; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); padding: 6px; border-radius: 4px; }
+.theme-editor-panel label, .theme-editor-panel legend { font-size: 13px; }
+.theme-editor-panel fieldset { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 6px; }
+.theme-editor-visibility { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.theme-editor-visibility label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.theme-editor-panel input[type="checkbox"] { width: 16px; height: 16px; }
+.theme-editor-color > span { display: flex; align-items: center; gap: 8px; }
+.theme-editor-color input[type="color"] { width: 60px; height: 32px; padding: 2px; }
+.theme-editor-color small { font-weight: 400; color: var(--color-text-muted); }
+.theme-editor-contrast { font-size: 12px; color: var(--color-danger); min-height: 20px; }
+.widget-region-contents { display: contents; }
+[data-widget-region][data-region-empty="true"]:not([data-keep-empty="true"]):not(:has(.widget-region-label)) { display: none; }
+.widget-region-label { padding: 6px 10px; border: 1px dashed var(--color-accent); color: var(--color-text); background: var(--color-surface); border-radius: 6px; font: 12px/1.5 var(--font-base); min-height: 32px; min-width: 0; grid-column: 1 / -1; flex-basis: 100%; }
+[data-widget-region][data-region-over="true"] { outline: 3px dashed var(--color-accent); outline-offset: 3px; }
+.resizable-widget[hidden] { display: none; }
+.resizable-widget[data-editable="true"] { outline: 1px dashed var(--color-border-strong); outline-offset: 2px; }
+.widget-move-handle { position: absolute; z-index: 3; top: 3px; right: 3px; touch-action: none; cursor: grab; font-size: 11px; padding: 2px 6px; color: var(--color-text); background: var(--color-surface); border-color: var(--color-border-strong); }
+.resizable-widget[data-editable="true"] > .widget-content { padding-top: 28px; }
+.resizable-widget > .widget-content[inert] { user-select: none; }
+/* 메모의 네이티브 textarea 크기 조절도 일반 모드에서 차단한다. */
+.memo-text { resize: none; }
+/* 토큰 전체를 바꾸면 버튼·오류까지 덮어쓰므로 본문 표시 요소에만 적용한다. */
+.basic-layout .resizable-widget[data-style-color="true"] :is(.clock-time, .clock-date, .quote-text, .sc-section-heading h2, .sc-site-info strong, .sc-todo-content, .sc-time, .sc-timer-space, .calendar-title, .dday-title, .dday-count, .dday-empty, .memo-header h2) { color: var(--edit-color); }
+.basic-layout .resizable-widget[data-style-background="true"] :is(.sc-todos, .sc-focus, .calendar) { background: var(--edit-background); }
+.widget-region-contents:has(> .widget-region-label) { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.basic-layout :is(.emotional-columns, .mb-columns, .cork-columns, .pb-upper, .pb-notes, .pb-lower):not(:has([data-widget]:not([hidden]))):not(:has(.widget-region-label)) { display: none; }

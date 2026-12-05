@@ -43,7 +43,6 @@ export default function MemoWidget({ space, layout, memos, persisted, allowViewS
     size={memoSize(layout, memo.id)}
     onChange={(content) => memos.edit(space.id, memo.id, content)}
     onColor={(color) => run(() => memos.setColor(space.id, memo.id, color))}
-    onSize={(size) => run(() => memos.setSize(space.id, memo.id, size))}
     onDelete={() => remove(memo.id)}
     onRetry={() => memos.retry(space.id, memo.id)} />
 

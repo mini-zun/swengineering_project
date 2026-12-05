@@ -2,6 +2,7 @@ import { cloneElement } from 'react'
 import './BasicLayout.css'
 import './MemoBoardLayout.css'
 import ResizableWidget from '../components/common/ResizableWidget.jsx'
+import WidgetRegion from '../components/editing/WidgetRegion.jsx'
 
 const LIMITS = {
   clock: { minWidth: 220, minHeight: 76, maxWidth: 600, maxHeight: 160 },
@@ -26,19 +27,19 @@ export default function MemoBoardLayout({ tabs, themeControl, quote, space, stat
   return <div className="basic-layout memo-board-layout">
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="mb-header"><a className="mb-brand" href="#main">start.</a><span>오늘을 붙여두는 곳</span>
-      <div className="mb-header-tools">{widget('clock', clock)}{themeControl}</div></header>
+      <div className="mb-header-tools"><WidgetRegion id="header" className="widget-region-contents">{widget('clock', clock)}</WidgetRegion>{themeControl}</div></header>
     <main id="main" className="mb-board" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <div className="mb-board-top">
         <div className="mb-space-paper"><p>나의 작은 보드</p><h1>{space.name}</h1><span>나에게 필요한 것들을 한곳에.</span></div>
         <div className="mb-tabs">{tabs}</div>
       </div>
       <div className="mb-columns">
-        <div className="mb-column mb-links-column">{widget('links', slots.links)}</div>
-        <div className="mb-column mb-todos-column">{widget('todos', slots.todos)}</div>
-        <div className="mb-column mb-memos-column">{widget('memos', slots.memos)}</div>
+        <WidgetRegion id="left" className="mb-column mb-links-column">{widget('links', slots.links)}</WidgetRegion>
+        <WidgetRegion id="middle" className="mb-column mb-todos-column">{widget('todos', slots.todos)}</WidgetRegion>
+        <WidgetRegion id="right" className="mb-column mb-memos-column">{widget('memos', slots.memos)}</WidgetRegion>
       </div>
-      <div className="mb-week-row">{widget('calendar', week)}{widget('quote', quote)}</div>
-      <div className="mb-support">{widget('timer', slots.timer)}{widget('dday', slots.dday)}</div>
+      <WidgetRegion id="dates" className="mb-week-row">{widget('calendar', week)}{widget('quote', quote)}</WidgetRegion>
+      <WidgetRegion id="support" className="mb-support">{widget('timer', slots.timer)}{widget('dday', slots.dday)}</WidgetRegion>
       <footer className="app-footer">{status}</footer>
     </main>
   </div>

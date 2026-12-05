@@ -4,6 +4,7 @@ import { validateProductivityItem, validateFocus } from '../state/productivity.j
 import { validateDdays } from '../state/ddays.js'
 import { validateWidgetSizes } from '../state/widgetSizes.js'
 import { validateSpaceThemes } from '../state/themes.js'
+import { validateArrangements } from '../state/themeEditing.js'
 
 export const STORAGE_KEY = 'start.home.v1'
 
@@ -42,6 +43,7 @@ function validateData(data) {
   // layout은 선택 항목이라 기존 version 1 데이터도 그대로 읽힌다.
   validateLayout(data.layout)
   validateWidgetSizes(data.layout)
+  validateArrangements(data.layout)
   validateSpaceThemes(data.spaceThemes)
   validateFocus(data)
   // ddays도 선택 항목이다. 없으면 디데이가 없는 것으로 본다.

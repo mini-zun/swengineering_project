@@ -8,7 +8,6 @@ import { useToday } from './hooks/useToday.js'
 import MemoWidget from './components/memos/MemoWidget.jsx'
 import { useMemos } from './hooks/useMemos.js'
 import { memoLayout } from './state/memos.js'
-import { WIDGET_LABELS, setWidgetSize, widgetSize } from './state/widgetSizes.js'
 import { DEFAULT_THEME_ID, setSpaceTheme } from './state/themes.js'
 import { themeName, themeOptions } from './themes/catalog.js'
 import { AVAILABLE_THEME_IDS, THEME_RENDERERS } from './themes/renderers.js'
@@ -22,6 +21,9 @@ import { TodoList } from './components/todos/TodoList.jsx'
 import { FocusTimer } from './components/timer/FocusTimer.jsx'
 import { changeProductivity, focusState } from './state/productivity.js'
 import { FOCUS_CHECKPOINT_INTERVAL_MS } from './lib/productivity.js'
+import { useThemeEditing } from './hooks/useThemeEditing.js'
+import ThemeEditingProvider from './components/editing/ThemeEditingProvider.jsx'
+import ThemeEditorControls from './components/editing/ThemeEditorControls.jsx'
 
 function initialize() {
   const result = loadData()
@@ -56,6 +58,7 @@ export default function App() {
   useEffect(() => { latest.current = session.data }, [session.data])
   const memos = useMemos(commit, themeId, data)
   const quotes = useQuotes(commit)
+  const editor = useThemeEditing(data, themeId, commit)
   useEffect(() => {
     if (session.status !== 'new') return
     // StrictMode 재실행이나 첫 입력 시 이전 저장 예약을 취소한다.
@@ -104,10 +107,10 @@ export default function App() {
     <button onClick={() => setSession(initialize())}>다시 불러오기</button></main>
   const activeSpace = data.spaces.find((space) => space.id === data.activeSpaceId)
   const Layout = THEME_RENDERERS[themeId]
-  return <><Layout space={activeSpace} themeId={themeId}
-    themeControl={<ThemeButton themeName={themeName(themeId)} onOpen={() => setThemeDialogOpen(true)} />}
-    widgetSizes={Object.fromEntries(Object.keys(WIDGET_LABELS).map((id) => [id, widgetSize(data, activeSpace.id, id, themeId)]))}
-    onWidgetSizeChange={(widgetId, size) => commit((current) => setWidgetSize(current, { spaceId: activeSpace.id, themeId, widgetId, size }))}
+  return <><ThemeEditingProvider editor={editor}><Layout space={activeSpace} themeId={themeId}
+    themeControl={<><ThemeButton themeName={themeName(themeId)} onOpen={() => setThemeDialogOpen(true)} /><ThemeEditorControls editor={editor} space={activeSpace} /></>}
+    widgetSizes={editor.draft.sizes}
+    onWidgetSizeChange={(widgetId, size) => { if (editor.editing) editor.change((current) => ({ ...current, sizes: { ...current.sizes, [widgetId]: size } })) }}
     slots={{
       links: <SiteLinks ref={linkInput} key={activeSpace.id} spaceId={activeSpace.id} links={activeSpace.links}
         showAddTile={themeId !== DEFAULT_THEME_ID}
@@ -150,11 +153,12 @@ export default function App() {
         onUpdate={(id, fields) => commit((current) => updateDday(current, id, fields))}
         onDelete={(id) => commit((current) => deleteDday(current, id))}
         onRetry={() => commit((current) => current)} />,
-      memos: <MemoWidget space={activeSpace} layout={memoLayout(data, themeId)} memos={memos} persisted={session.status === 'saved'} />,
+      memos: <MemoWidget space={activeSpace} layout={{ ...memoLayout(data, themeId), sizes: { ...memoLayout(data, themeId).sizes, ...editor.draft.memoSizes } }} memos={memos} persisted={session.status === 'saved'} />,
     }}
     tabs={<SpaceTabs spaces={data.spaces} activeSpaceId={data.activeSpaceId} themeOptions={themes.options}
       onSelect={(id) => {
         if (!data.spaces.some((space) => space.id === id)) return
+        if (id !== data.activeSpaceId) { if (!editor.canLeave()) return; editor.discard() }
         // 이전 공간의 대기 중인 메모를 원래 공간에 먼저 저장한다.
         if (id !== data.activeSpaceId) setDateFilter(null)
         memos.flush(data.activeSpaceId)
@@ -162,6 +166,7 @@ export default function App() {
       }}
       onCreate={(name, selectedThemeId) => {
         if (!AVAILABLE_THEME_IDS.includes(selectedThemeId)) throw new Error('사용 가능한 테마를 선택해 주세요.')
+        if (!editor.canLeave()) throw new Error('화면 편집을 적용하거나 취소한 뒤 공간을 만들어 주세요.')
         memos.flush(data.activeSpaceId)
         // 공간과 테마를 함께 저장해 재시도가 새 ID의 공간을 추가하지 않게 한다.
         const result = commit((current) => {
@@ -170,10 +175,15 @@ export default function App() {
         })
         // 검증 예외 때는 유지하고, 저장 실패여도 새 공간이 반영된 뒤에는 해제한다.
         setDateFilter(null)
+        editor.discard()
         return result
       }}
       onRename={(id, name) => commit((current) => renameSpace(current, id, name))}
-      onDelete={(id) => { setDateFilter(null); commit((current) => deleteSpace(current, id)); memos.forgetSpace(id); quotes.discard(id) }} />}
+      onDelete={(id) => {
+        if (id === data.activeSpaceId && !editor.canLeave()) throw new Error('화면 편집을 유지했어요. 적용하거나 취소한 뒤 삭제해 주세요.')
+        setDateFilter(null); commit((current) => deleteSpace(current, id)); memos.forgetSpace(id); quotes.discard(id)
+        if (id === data.activeSpaceId) editor.discard()
+      }} />}
     quote={<Quote key={activeSpace.id} value={activeSpace.quote}
       draft={quotes.drafts[activeSpace.id] ?? null}
       onEdit={() => quotes.edit(activeSpace.id, activeSpace.quote)}
@@ -184,18 +194,20 @@ export default function App() {
     status={<div className="save-status" role="status">
       {session.status === 'failed' && <><span>저장하지 못했어요. 새로고침하면 저장하지 못한 내용이 사라질 수 있어요. {session.saveError}</span>
         <button onClick={() => { memos.retryAll(); commit((current) => current) }}>저장 재시도</button></>}
-    </div>} />
+    </div>} /></ThemeEditingProvider>
     {themeDialogOpen && <ThemeDialog spaceName={activeSpace.name} selectedId={themes.selectedId} selectedName={themeName(themes.selectedId)}
       fallback={themes.fallback} options={themes.options} onClose={() => setThemeDialogOpen(false)}
       saveError={session.status === 'failed' ? session.saveError : null}
       onRetry={() => { memos.retryAll(); return commit((current) => current) }}
       onSelect={(selectedThemeId) => {
+        if (selectedThemeId !== themeId && !editor.canLeave()) return { error: null }
         // SCRUM-50: 취소하면 선택·입력·저장을 모두 그대로 둔다. 사용자와 합의한 경고 정책.
         if (selectedThemeId !== themeId && (linkInput.current?.hasUnsubmittedInput() || todoInput.current?.hasUnsubmittedInput()) &&
           !window.confirm('테마를 바꾸면 아직 제출하지 않은 바로가기·할 일 입력은 사라져요. 저장된 내용과 메모·문구 초안·집중 시간은 유지돼요. 테마를 바꿀까요?')) return { error: null }
         // 대기 중인 메모 저장을 원래 공간에 먼저 처리한 뒤 선택만 바꾼다. 내용 데이터는 건드리지 않는다.
         memos.flush(activeSpace.id)
         const result = commit((current) => setSpaceTheme(current, activeSpace.id, selectedThemeId))
+        if (selectedThemeId !== themeId) editor.discard()
         // 저장 실패는 공통 저장 상태(saveError)로 안내하고 재시도한다. 선택은 메모리에 유지된다.
         return { ...result, saveFailed: Boolean(result.error) }
       }} />}

@@ -2,6 +2,7 @@ import { cloneElement } from 'react'
 import './BasicLayout.css'
 import './PostitBoardLayout.css'
 import ResizableWidget from '../components/common/ResizableWidget.jsx'
+import WidgetRegion from '../components/editing/WidgetRegion.jsx'
 
 const LIMITS = {
   clock: { minWidth: 220, minHeight: 86, maxWidth: 600, maxHeight: 140 },
@@ -27,28 +28,28 @@ export default function PostitBoardLayout({ tabs, themeControl, quote, space, st
   return <div className="basic-layout postit-board-layout">
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="pb-header" aria-label="오늘의 문구와 시간">
-      {widget('quote', quote)}
-      <div className="pb-header-tools">{themeControl}{widget('clock', clock)}</div>
+      <WidgetRegion id="quote" className="widget-region-contents">{widget('quote', quote)}</WidgetRegion>
+      <div className="pb-header-tools">{themeControl}<WidgetRegion id="header" className="widget-region-contents">{widget('clock', clock)}</WidgetRegion></div>
     </header>
     <div className="pb-navigation">{tabs}</div>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 포스트잇 보드</h1>
-      <section className="pb-shortcuts" aria-label="바로가기" data-default-size={(widgetSizes.links ?? 'm') === 'm'}>
+      <WidgetRegion id="links" as="section" className="pb-shortcuts" aria-label="바로가기" data-default-size={(widgetSizes.links ?? 'm') === 'm'}>
         {widget('links', slots.links)}
-      </section>
+      </WidgetRegion>
       <div className="pb-upper">
-        <div className="pb-column">{widget('todos', slots.todos)}</div>
+        <WidgetRegion id="todos" className="pb-column">{widget('todos', slots.todos)}</WidgetRegion>
         <div className="pb-notes">
-          <div className="pb-column">{widget('memos', slots.memos)}</div>
-          <div className="pb-column">{widget('dday', slots.dday)}</div>
+          <WidgetRegion id="memos" className="pb-column">{widget('memos', slots.memos)}</WidgetRegion>
+          <WidgetRegion id="dday" className="pb-column">{widget('dday', slots.dday)}</WidgetRegion>
         </div>
       </div>
       <div className="pb-lower">
-        <div className="pb-column">{widget('timer', slots.timer)}</div>
+        <WidgetRegion id="lower" className="pb-column">{widget('timer', slots.timer)}</WidgetRegion>
       </div>
-      <section className="pb-support" aria-label="날짜 조회">
+      <WidgetRegion id="dates" as="section" className="pb-support" aria-label="날짜 조회">
         {widget('calendar', calendar)}
-      </section>
+      </WidgetRegion>
     </main>
     <footer className="app-footer">{status}</footer>
   </div>

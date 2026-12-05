@@ -31,17 +31,15 @@ test('제공 테마 6개는 같은 테마 변경 버튼을 상단 헤더에 두�
       assert.equal(buttons[0].closest('header'), document.querySelector('header'), `${themeId}: 첫 상단 헤더 안에 있어야 함`)
       assert.equal(buttons[0].closest('main'), null, `${themeId}: 본문 안에 두지 않음`)
 
-      // 크기 조절 도구는 별도 줄 없이 모서리 도구로만 렌더하고 접근 가능한 이름을 유지한다.
+      // 일반 모드에서는 크기 변경 수단을 렌더하지 않는다. 편집 모드의 이름은 별도 검사한다.
       assert.equal(document.querySelectorAll('.widget-resize-footer').length, 0, themeId)
       const widgets = document.querySelectorAll('[data-widget]')
       assert.equal(widgets.length, 8, themeId)
       for (const widget of widgets) {
         const handle = widget.querySelector(':scope > .widget-resize-tools > .widget-resize-handle')
-        assert.ok(handle, `${themeId}/${widget.dataset.widget}: 손잡이`)
-        assert.match(handle.getAttribute('aria-label'), / 크기 조절$/)
-        assert.ok(document.getElementById(handle.getAttribute('aria-describedby')))
+        assert.equal(handle, null, `${themeId}/${widget.dataset.widget}: 일반 모드 손잡이 없음`)
       }
-      assert.equal(document.querySelectorAll('.widget-size-reset').length, 1, `${themeId}: 기본이 아닌 영역에만 기본 크기 버튼`)
+      assert.equal(document.querySelectorAll('.widget-size-reset').length, 0, `${themeId}: 일반 모드 초기화 없음`)
 
       // 손잡이의 숨김 설명은 남기고, 화면에 보이는 문구만 검사한다.
       for (const hidden of document.querySelectorAll('.visually-hidden')) hidden.remove()
