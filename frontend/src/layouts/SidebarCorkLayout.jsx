@@ -2,6 +2,7 @@ import { cloneElement } from 'react'
 import './BasicLayout.css'
 import './SidebarCorkLayout.css'
 import ResizableWidget from '../components/common/ResizableWidget.jsx'
+import WidgetRegion from '../components/editing/WidgetRegion.jsx'
 
 const CORK_LIMITS = {
   clock: { minWidth: 220, minHeight: 76, maxWidth: 700, maxHeight: 120 },
@@ -35,7 +36,7 @@ export default function SidebarCorkLayout({ tabs, themeControl, quote, space, st
     <div className="cork-workspace">
       <header className="cork-topbar">
         <p>내 워크스페이스 <span aria-hidden="true">/</span> <strong>{space.name}</strong></p>
-        {widget('clock', clock)}
+        <WidgetRegion id="header" className="widget-region-contents">{widget('clock', clock)}</WidgetRegion>
         {themeControl}
       </header>
       <main id="main" className="cork-board" tabIndex={-1} aria-label={`${space.name} 공간`}>
@@ -44,18 +45,18 @@ export default function SidebarCorkLayout({ tabs, themeControl, quote, space, st
             <h1 id="cork-title">오늘의 조각을 붙여보세요<span>.</span></h1>
             <p>할 일도, 문득 떠오른 생각도. 나만의 보드 위에.</p></div>
         </section>
-        {widget('quote', quote)}
+        <WidgetRegion id="quote" className="widget-region-contents">{widget('quote', quote)}</WidgetRegion>
         <div className="cork-columns">
-          <div className="cork-primary">
+          <WidgetRegion id="left" className="cork-primary">
             {widget('links', slots.links)}
             {widget('todos', slots.todos)}
             {widget('memos', slots.memos)}
-          </div>
-          <div className="cork-secondary">
+          </WidgetRegion>
+          <WidgetRegion id="right" className="cork-secondary">
             {widget('timer', slots.timer)}
             {widget('calendar', calendar)}
             {widget('dday', slots.dday)}
-          </div>
+          </WidgetRegion>
         </div>
         <footer className="app-footer">{status}</footer>
       </main>

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { characterCount } from '../../state/spaces.js'
 import { MEMO_MAX_LENGTH, memoColor } from '../../state/memos.js'
 import MemoColorPicker from './MemoColorPicker.jsx'
-import SizeSelect from '../common/SizeSelect.jsx'
 
 function MemoDeleteDialog({ label, onConfirm, onDismiss }) {
   const dialog = useRef(null)
@@ -29,7 +28,7 @@ function statusText(draft, persisted) {
 }
 
 // 표시 전용 카드. 데이터 변경은 모두 이벤트로 올려 보낸다.
-export default function MemoCard({ memo, label, size, draft, persisted, onChange, onColor, onSize, onDelete, onRetry }) {
+export default function MemoCard({ memo, label, size, draft, persisted, onChange, onColor, onDelete, onRetry }) {
   const [confirming, setConfirming] = useState(false)
   const content = draft?.content ?? memo.content
   const color = memoColor(memo)
@@ -41,7 +40,6 @@ export default function MemoCard({ memo, label, size, draft, persisted, onChange
       onChange={(event) => onChange(event.target.value)} aria-invalid={state === 'invalid'} aria-describedby={`${id}-status`} />
     <div className="memo-toolbar">
       <MemoColorPicker name={`${id}-color`} value={color} onChange={onColor} />
-      <SizeSelect className="memo-size" label={`${label} 크기`} shortLabel="크기" value={size} onChange={onSize} />
     </div>
     <div className="memo-status" data-state={state}>
       <p id={`${id}-status`} role={state === 'failed' || state === 'invalid' ? 'alert' : 'status'}>{statusText(draft, persisted)}</p>

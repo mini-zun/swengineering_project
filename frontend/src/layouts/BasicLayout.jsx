@@ -1,5 +1,6 @@
 import './BasicLayout.css'
 import ResizableWidget from '../components/common/ResizableWidget.jsx'
+import WidgetRegion from '../components/editing/WidgetRegion.jsx'
 import { DEFAULT_THEME_ID } from '../state/themes.js'
 
 const BASIC_LIMITS = {
@@ -29,20 +30,20 @@ export default function BasicLayout({ tabs, themeControl, quote, space, status, 
     </header>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 공간</h1>
-      <section className="hero" aria-label="오늘의 시간과 한 문장">
+      <WidgetRegion id="hero" as="section" className="hero" aria-label="오늘의 시간과 한 문장">
         {widget('clock', slots.clock)}
         {widget('quote', quote)}
-      </section>
-      {widget('links', slots.links)}
-      <div className="workspace-grid">
+      </WidgetRegion>
+      <WidgetRegion id="links" className="widget-region-contents">{widget('links', slots.links)}</WidgetRegion>
+      <WidgetRegion id="work" className="workspace-grid">
         {widget('todos', slots.todos)}
         {widget('memos', slots.memos)}
         {widget('timer', slots.timer)}
-      </div>
-      <div className="support-grid">
+      </WidgetRegion>
+      <WidgetRegion id="support" className="support-grid">
         {widget('calendar', slots.calendar)}
         {widget('dday', slots.dday)}
-      </div>
+      </WidgetRegion>
     </main>
     <footer className="app-footer">{status}</footer>
   </div>

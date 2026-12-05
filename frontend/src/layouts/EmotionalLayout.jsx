@@ -2,6 +2,7 @@ import { cloneElement } from 'react'
 import './BasicLayout.css'
 import './EmotionalLayout.css'
 import ResizableWidget from '../components/common/ResizableWidget.jsx'
+import WidgetRegion from '../components/editing/WidgetRegion.jsx'
 
 const EMOTIONAL_LIMITS = {
   clock: { minWidth: 220, minHeight: 130, maxWidth: 1200, maxHeight: 600 },
@@ -55,29 +56,29 @@ export default function EmotionalLayout({ tabs, themeControl, quote, space, stat
     </header>
     <main id="main" tabIndex={-1} aria-label={`${space.name} 공간`}>
       <h1 className="visually-hidden">{space.name} 공간</h1>
-      <section className="emotional-hero" aria-label="오늘의 시간과 한 문장">
+      <WidgetRegion id="hero" data-keep-empty="true" as="section" className="emotional-hero" aria-label="오늘의 시간과 한 문장">
         {widget('clock', slots.clock)}
         {widget('quote', quote)}
         <Polaroid />
-      </section>
+      </WidgetRegion>
       <div className="emotional-spaces">{tabs}</div>
       <div className="emotional-columns">
-        <div className="emotional-column emotional-column-left">
+        <WidgetRegion id="left" className="emotional-column emotional-column-left">
           {widget('links', slots.links)}
           {widget('todos', slots.todos)}
-        </div>
-        <div className="emotional-column emotional-column-right">
+        </WidgetRegion>
+        <WidgetRegion id="right" className="emotional-column emotional-column-right">
           {widget('memos', slots.memos)}
-        </div>
+        </WidgetRegion>
       </div>
-      <div className="emotional-week">
+      <WidgetRegion id="dates" data-keep-empty="true" className="emotional-week">
         {widget('calendar', week)}
         <p className="emotional-motto" aria-hidden="true">조금씩, 하루하루.</p>
-      </div>
-      <div className="emotional-extra">
+      </WidgetRegion>
+      <WidgetRegion id="support" className="emotional-extra">
         {widget('timer', slots.timer)}
         {widget('dday', slots.dday)}
-      </div>
+      </WidgetRegion>
     </main>
     <footer className="app-footer">{status}</footer>
   </div>

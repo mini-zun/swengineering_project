@@ -2,6 +2,7 @@ import { cloneElement } from 'react'
 import './BasicLayout.css'
 import './RetroDesktopLayout.css'
 import ResizableWidget from '../components/common/ResizableWidget.jsx'
+import WidgetRegion from '../components/editing/WidgetRegion.jsx'
 
 const LIMITS = {
   clock: { minWidth: 220, minHeight: 76, maxWidth: 700, maxHeight: 160 },
@@ -32,12 +33,12 @@ export default function RetroDesktopLayout({ tabs, themeControl, quote, space, s
     <div className="rd-desktop">
       <aside className="rd-spaces" aria-label="공간 관리 사이드바"><h2>내 공간</h2>{tabs}</aside>
       <main id="main" className="rd-workspace" tabIndex={-1} aria-label={`${space.name} 공간`}>
-        <div className="rd-links">{widget('links', slots.links)}</div>
-        <div className="rd-main-column">{widget('todos', slots.todos)}{widget('memos', slots.memos)}{widget('quote', quote)}</div>
-        <div className="rd-side-column">{widget('timer', slots.timer)}{widget('calendar', calendar)}{widget('dday', slots.dday)}</div>
+        <WidgetRegion id="links" className="rd-links">{widget('links', slots.links)}</WidgetRegion>
+        <WidgetRegion id="middle" className="rd-main-column">{widget('todos', slots.todos)}{widget('memos', slots.memos)}{widget('quote', quote)}</WidgetRegion>
+        <WidgetRegion id="right" className="rd-side-column">{widget('timer', slots.timer)}{widget('calendar', calendar)}{widget('dday', slots.dday)}</WidgetRegion>
       </main>
     </div>
     <footer className="rd-taskbar"><a className="rd-start" href="#main">▦ 시작</a><span className="rd-task-name">{space.name}</span>
-      <div className="rd-status">{status}</div>{widget('clock', clock)}</footer>
+      <div className="rd-status">{status}</div><WidgetRegion id="taskbar" className="widget-region-contents">{widget('clock', clock)}</WidgetRegion></footer>
   </div>
 }

@@ -11,6 +11,7 @@ import { changeProductivity } from '../src/state/productivity.js'
 import { addDday } from '../src/state/ddays.js'
 import { THEME_CATALOG } from '../src/themes/catalog.js'
 import { STORAGE_KEY } from '../src/storage/storage.js'
+import { THEME_REGIONS, WIDGET_IDS, defaultArrangement } from '../src/state/themeEditing.js'
 
 const themes = THEME_CATALOG.map(({ id }) => id)
 assert.deepEqual(themes, ['basic', 'emotional', 'memo-board', 'sidebar-cork', 'retro-desktop', 'postit-board'])
@@ -118,7 +119,181 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
     await click(window.document.querySelectorAll('.theme-option')[index])
   }
   async function closeTheme() { await click(q('.theme-dialog .dialog-actions button')) }
+  async function edit() { await click(q('[data-edit-button]')) }
+  async function applyEdit() { await click(button('적용', q('.theme-editor-panel'))) }
   try {
+    await t.test('6개 테마는 일반 모드에서 크기를 잠그고 편집에서만 도구·내용 잠금을 제공한다', async () => {
+      for (const theme of themes) {
+        const { data } = fixture(theme)
+        await mount(data)
+        assert.equal(window.document.querySelectorAll('.widget-resize-handle, .widget-size-reset, .memo-size').length, 0)
+        const memo = q('.memo-text'), todo = q('.sc-todo-input input')
+        await input(todo, '제출 전 한글 입력')
+        const writes = storage.writes
+        await edit()
+        assert.equal(window.document.querySelectorAll('.widget-resize-handle').length, 8)
+        assert.equal(q('.memo-text'), memo)
+        assert.equal(q('.sc-todo-input input'), todo)
+        assert.equal(todo.value, '제출 전 한글 입력')
+        assert.equal(window.document.querySelectorAll('.widget-content[inert]').length, 8)
+        await click(button('취소', q('.theme-editor-panel')))
+        assert.equal(window.document.querySelector('.widget-resize-handle'), null)
+        assert.equal(q('.memo-text'), memo)
+        assert.equal(todo.value, '제출 전 한글 입력')
+        assert.equal(storage.writes, writes)
+      }
+    })
+
+    await t.test('편집 세션을 취소한 뒤 도착한 크기 이벤트·외부 드롭은 새 편집을 오염시키지 않는다', async () => {
+      const { data, a } = fixture()
+      await mount(data); await edit()
+      const node = q('[data-widget="clock"]'), handle = node.querySelector('.widget-resize-handle')
+      Object.defineProperty(node.parentElement, 'clientWidth', { configurable: true, value: 1000 })
+      node.parentElement.style.padding = '0px'
+      node.getBoundingClientRect = () => ({ width: 400, height: 200 })
+      handle.setPointerCapture = () => {}; handle.hasPointerCapture = () => false
+      const pointer = async (type, x) => act(async () => {
+        const event = new window.MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: 0 })
+        Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } })
+        handle.dispatchEvent(event)
+      })
+      await pointer('pointerdown', 0); await pointer('pointermove', 30)
+      assert.equal(node.dataset.resizing, 'true')
+      await click(button('취소', q('.theme-editor-panel')))
+      await edit()
+      assert.equal(node.dataset.resizing, 'false')
+      node.querySelector('.widget-resize-handle').hasPointerCapture = () => false
+      await act(async () => node.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
+      await act(async () => {
+        const event = new window.MouseEvent('drop', { bubbles: true, cancelable: true })
+        Object.defineProperty(event, 'dataTransfer', { value: { getData: () => 'unknown-widget' } })
+        q('[data-widget-region="support"]').dispatchEvent(event)
+      })
+      await applyEdit()
+      assert.equal(widgetSize(storage.snapshot(), a, 'clock', 'basic').width, 410)
+      assert.deepEqual(storage.snapshot().layout.basic.spaces[a].arrangement, defaultArrangement('basic'))
+    })
+
+    await t.test('영역 이동·순서·숨김·재표시는 6개 테마의 DOM과 입력을 유지하고 적용 후 복원한다', async () => {
+      for (const theme of themes) {
+        const { data, a } = fixture(theme)
+        await mount(data)
+        const memo = q('.memo-text'), todo = q('.sc-todo-input input')
+        await input(todo, '초안 보존')
+        await input(memo, '이동 직전 메모\n둘째 줄')
+        const target = THEME_REGIONS[theme][0][0]
+        await edit()
+        for (const id of WIDGET_IDS) {
+          const node = q(`[data-widget="${id}"]`)
+          await input(q('select[aria-label="편집할 위젯"]'), id)
+          await input(q('select[aria-label="배치 영역"]'), target)
+          assert.equal(q(`[data-widget="${id}"]`), node)
+          assert.equal(node.closest('[data-widget-region]').dataset.widgetRegion, target)
+        }
+        await input(q('select[aria-label="편집할 위젯"]'), 'memos')
+        const checkbox = [...q('.theme-editor-visibility').querySelectorAll('input')][WIDGET_IDS.indexOf('memos')]
+        await click(checkbox)
+        assert.equal(q('[data-widget="memos"]').hidden, true)
+        await click(checkbox)
+        assert.equal(q('.memo-text'), memo)
+        assert.equal(memo.value, '이동 직전 메모\n둘째 줄')
+        assert.equal(q('.sc-todo-input input'), todo)
+        assert.equal(todo.value, '초안 보존')
+        await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+        await applyEdit()
+        const saved = storage.snapshot()
+        assert.equal(saved.spaces[0].memos[0].content, '이동 직전 메모\n둘째 줄')
+        assert.equal(saved.layout[theme].spaces[a].arrangement.regions[target].length, 8)
+        assert.deepEqual(saved.spaces[1], data.spaces[1])
+        await mount(null, storage)
+        assert.equal(q('.memo-text').value, '이동 직전 메모\n둘째 줄')
+        assert.equal(q('[data-widget="memos"]').closest('[data-widget-region]').dataset.widgetRegion, target)
+      }
+    })
+
+    await t.test('화면 편집 취소·미적용 전환 경고·페이지 이탈 경고는 배치를 저장하지 않는다', async () => {
+      const { data, a } = fixture('emotional')
+      await mount(data); await edit()
+      await input(q('select[aria-label="배치 영역"]'), 'right')
+      const event = new window.Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event); assert.equal(event.defaultPrevented, true)
+      window.confirm = () => false
+      await selectSpace('검증 B')
+      assert.equal(storage.snapshot().activeSpaceId, a)
+      assert.ok(q('.theme-editor-panel'))
+      await choose('basic')
+      assert.equal(window.document.documentElement.dataset.theme, 'emotional')
+      await closeTheme()
+      await click(button('취소', q('.theme-editor-panel')))
+      assert.equal(q('[data-widget="clock"]').closest('[data-widget-region]').dataset.widgetRegion, 'hero')
+      assert.deepEqual(storage.snapshot(), data)
+      await edit(); await input(q('select[aria-label="배치 영역"]'), 'right')
+      window.confirm = () => true
+      await selectSpace('검증 B'); await selectSpace('기본 공간')
+      assert.equal(window.document.querySelector('.theme-editor-panel'), null)
+      assert.equal(q('[data-widget="clock"]').closest('[data-widget-region]').dataset.widgetRegion, 'hero')
+      const clean = new window.Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(clean); assert.equal(clean.defaultPrevented, false)
+    })
+
+    await t.test('편집 적용 실패 뒤 재시도는 최신 메모·집중·메모 크기·스타일을 함께 저장한다', async () => {
+      for (const theme of themes) {
+        const { data, a } = fixture(theme)
+        await mount(data)
+        await click([...window.document.querySelectorAll('button')].find((node) => /집중 시작/.test(node.textContent)))
+        const sessionId = storage.snapshot().focus.activeSession.id
+        await input(q('.memo-text'), '최신 메모 초안')
+        await edit()
+        await input(q('select[aria-label="편집할 위젯"]'), 'memos')
+        await input(q('.theme-editor-panel .size-select select'), 'l')
+        await click(q('input[aria-label="위젯 배경색 직접 지정"]'))
+        await input(q('input[aria-label="위젯 배경색"]'), '#112233')
+        await click(q('input[aria-label="본문 글자색 직접 지정"]'))
+        await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+        storage.fail = true
+        await applyEdit()
+        assert.equal(window.document.querySelector('.theme-editor-panel'), null)
+        assert.match(q('.save-status').textContent, /저장하지 못했어요/)
+        assert.equal(q('.memo-card').dataset.size, 'l')
+        storage.fail = false
+        await click(q('.save-status button'))
+        const saved = storage.snapshot()
+        assert.equal(saved.focus.activeSession.id, sessionId)
+        assert.equal(saved.spaces[0].memos[0].content, '최신 메모 초안')
+        assert.equal(saved.layout[theme].memo.sizes[data.spaces[0].memos[0].id], 'l')
+        assert.deepEqual(saved.layout[theme].spaces[a].arrangement.styles.memos, { background: '#112233', color: '#ffffff' })
+      }
+    })
+
+    await t.test('영역 드롭·전체 숨김·복원과 초기화 취소/확정은 콘텐츠를 보존한다', async () => {
+      const { data, a } = fixture()
+      await mount(data); await edit()
+      const region = q('[data-widget-region="support"]')
+      await act(async () => {
+        const event = new window.MouseEvent('drop', { bubbles: true, cancelable: true, clientY: 100 })
+        Object.defineProperty(event, 'dataTransfer', { value: { getData: () => 'clock' } })
+        region.dispatchEvent(event)
+      })
+      assert.equal(q('[data-widget="clock"]').closest('[data-widget-region]').dataset.widgetRegion, 'support')
+      for (const checkbox of q('.theme-editor-visibility').querySelectorAll('input')) await click(checkbox)
+      await applyEdit()
+      assert.equal(window.document.querySelectorAll('[data-widget]:not([hidden])').length, 0)
+      await edit()
+      window.confirm = () => false; await click(button('배치 복원'))
+      assert.equal(window.document.querySelectorAll('[data-widget]:not([hidden])').length, 0)
+      window.confirm = () => true; await click(button('배치 복원'))
+      assert.equal(window.document.querySelectorAll('[data-widget]:not([hidden])').length, 8)
+      await click(q('input[aria-label="위젯 배경색 직접 지정"]'))
+      await input(q('input[aria-label="위젯 배경색"]'), '#aabbcc')
+      await click(button('스타일 초기화'))
+      await click(button('크기 복원'))
+      await applyEdit()
+      const saved = storage.snapshot()
+      assert.deepEqual(saved.layout.basic.spaces[a].arrangement, defaultArrangement('basic'))
+      assert.deepEqual(saved.spaces, data.spaces)
+      assert.equal(saved.layout.basic.spaces[a].widgets.todos, 'm')
+    })
+
     await t.test('모든 테마에서 선택 메모·개별 크기를 재접속 복원하고 삭제 후 남은 메모를 선택한다', async () => {
       for (const theme of themes) {
         let { data, a } = fixture(theme)
@@ -198,7 +373,10 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       assert.equal(q(`#memo-${firstId}`).value.length, 3750)
       assert.equal(readCard(firstId).dataset.size, 's')
       assert.equal(readCard(secondId).dataset.size, 'l')
-      await input(readCard(secondId).querySelector('.memo-size select'), 'm')
+      await edit()
+      await input(q('select[aria-label="편집할 위젯"]'), 'memos')
+      await input([...q('.theme-editor-panel').querySelectorAll('.size-select select')].at(1), 'm')
+      await applyEdit()
       await click(readCard(secondId).querySelector('input[value="pink"]'))
       await input(q(`#memo-${secondId}`), '')
       await click(button('한 장', q('.memo-views')))
@@ -207,10 +385,12 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       assert.equal(q('.memo-text').value, '')
       // 모의 DOM 치수로 이벤트→저장만 검사한다. 실제 입력 높이·줄바꿈 배치는 브라우저 검증 대상이다.
       const widget = q('[data-widget="memos"]')
+      await edit()
       Object.defineProperty(widget.parentElement, 'clientWidth', { configurable: true, value: 1000 })
       widget.parentElement.style.padding = '0px'
       widget.getBoundingClientRect = () => ({ width: 700, height: 650 })
       await act(async () => widget.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true })))
+      await applyEdit()
       assert.equal(widgetSize(storage.snapshot(), a, 'memos', 'sidebar-cork').height, 700)
       assert.equal(q('.memo-text').id, `memo-${secondId}`)
       await selectSpace('검증 B')
@@ -345,7 +525,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
         const node = q(`[data-widget="${widgetId}"]`)
         assert.equal(node.style.getPropertyValue('--widget-width'), `${size.width}px`)
         assert.equal(node.style.getPropertyValue('--widget-height'), `${size.height}px`)
-        assert.ok(node.querySelector('.widget-size-reset'))
+        assert.equal(node.querySelector('.widget-size-reset'), null)
       }
       assert.equal(q('.quote-text').textContent, data.spaces[0].quote)
       assert.deepEqual(storage.snapshot(), data)
@@ -456,7 +636,9 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
         await act(async () => window.dispatchEvent(new window.Event('pagehide')))
         assert.match(q('.memo-status').textContent, /저장하지 못했어요/)
         await input(q('.memo-text'), '최신 실패 초안\n덮어쓰지 않기')
+        await edit()
         await click(q('[data-widget="todos"] .widget-size-reset'))
+        await applyEdit()
         assert.equal(q('[data-widget="todos"]').dataset.size, 'm')
         assert.match(q('.save-status').textContent, /저장하지 못했어요/)
         assert.deepEqual(storage.snapshot(), data)
@@ -668,7 +850,9 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
         await mount(data)
         for (const id of Object.keys(WIDGET_LABELS)) {
           const node = q(`[data-widget="${id}"]`)
-          const handle = node.querySelector('.widget-resize-handle')
+          await edit()
+          let handle = node.querySelector('.widget-resize-handle')
+          const persistAndEdit = async () => { await applyEdit(); await edit(); handle = node.querySelector('.widget-resize-handle') }
           const parent = node.parentElement
           Object.defineProperty(parent, 'clientWidth', { configurable: true, value: 1200 })
           parent.style.padding = '0px'
@@ -682,19 +866,21 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
           })
           const before = storage.snapshot()
           await key('ArrowRight')
+          await persistAndEdit()
           const after = storage.snapshot()
           assert.equal(widgetSize(after, a, id, theme).width, width + 10)
           assert.deepEqual(after.spaces, before.spaces)
           assert.deepEqual(after.layout[theme].spaces[b], before.layout[theme].spaces[b])
           for (const other of themes.filter((value) => value !== theme)) assert.deepEqual(after.layout[other], before.layout[other])
           await key('ArrowDown', true)
+          await persistAndEdit()
           assert.equal(widgetSize(storage.snapshot(), a, id, theme).height, Math.min(maxHeight, height + 50), `${theme}/${id} Shift 방향키`)
 
           const captured = new Set()
-          handle.setPointerCapture = (pointerId) => captured.add(pointerId)
-          handle.hasPointerCapture = (pointerId) => captured.has(pointerId)
-          handle.releasePointerCapture = (pointerId) => captured.delete(pointerId)
           const pointer = async (type, x, y) => act(async () => {
+            handle.setPointerCapture = (pointerId) => captured.add(pointerId)
+            handle.hasPointerCapture = (pointerId) => captured.has(pointerId)
+            handle.releasePointerCapture = (pointerId) => captured.delete(pointerId)
             const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y })
             Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } })
             handle.dispatchEvent(event)
@@ -714,6 +900,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
           await pointer('pointerdown', 0, 0)
           await pointer('pointermove', 20, 20)
           await pointer('pointerup', 20, 20)
+          await persistAndEdit()
           assert.equal(storage.writes, writes + 1)
           // 기본 테마의 시계·문구는 가운데를 유지해 가로 이동량의 두 배만큼 커져야 한다.
           const widthDelta = theme === 'basic' && ['clock', 'quote'].includes(id) ? 40 : 20
@@ -722,8 +909,10 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
           await pointer('pointerdown', 0, 0)
           await pointer('pointermove', 10000, 20)
           await pointer('pointerup', 10000, 20)
+          await persistAndEdit()
           assert.equal(widgetSize(storage.snapshot(), a, id, theme).width, maxWidth, `${theme}/${id} 드래그 최대 너비`)
           await click(q(`[data-widget="${id}"] .widget-size-reset`))
+          await applyEdit()
           assert.equal(widgetSize(storage.snapshot(), a, id, theme), 'm')
         }
       }

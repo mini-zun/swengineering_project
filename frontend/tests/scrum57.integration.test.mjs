@@ -166,6 +166,7 @@ test('SCRUM-57 포스트잇 배치·저장 통합 (모의 DOM)', async (t) => {
       await mount(data)
       assert.equal(window.document.querySelectorAll('.pb-shortcuts .sc-site-anchor').length, 30)
       assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'true')
+      await click(q('[data-edit-button]'))
       const widget = q('[data-widget="links"]'), parent = widget.parentElement
       // 모의 DOM에는 배치 엔진이 없어 조절 이벤트에 사용할 치수를 명시한다.
       Object.defineProperty(parent, 'clientWidth', { configurable: true, value: 1576 })
@@ -173,12 +174,14 @@ test('SCRUM-57 포스트잇 배치·저장 통합 (모의 DOM)', async (t) => {
       widget.getBoundingClientRect = () => ({ width: 1500, height: 380 })
       const key = async (name) => act(async () => widget.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: name, shiftKey: true, bubbles: true, cancelable: true })))
       await key('ArrowRight')
+      await click(button('적용', q('.theme-editor-panel')))
       assert.deepEqual(widgetSize(storage.snapshot(), a, 'links', 'postit-board'), { width: 1550, height: 'auto' })
       assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'false')
       await mount(null, storage)
       assert.equal(q('[data-widget="links"]').style.getPropertyValue('--widget-width'), '1550px')
       assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'false')
       assert.equal(q('[data-widget="timer"]').style.getPropertyValue('--widget-width'), '1100px')
+      await click(q('[data-edit-button]'))
       await click(q('[data-widget="links"] .widget-size-reset'))
       assert.equal(q('.pb-shortcuts').dataset.defaultSize, 'true')
       const resetWidget = q('[data-widget="links"]'), resetParent = resetWidget.parentElement
@@ -186,6 +189,7 @@ test('SCRUM-57 포스트잇 배치·저장 통합 (모의 DOM)', async (t) => {
       resetParent.style.padding = '0px'
       resetWidget.getBoundingClientRect = () => ({ width: 1500, height: 380 })
       await act(async () => resetWidget.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true })))
+      await click(button('적용', q('.theme-editor-panel')))
       assert.deepEqual(widgetSize(storage.snapshot(), a, 'links', 'postit-board'), { width: 'm', height: 430 })
       await mount(null, storage)
       assert.equal(q('[data-widget="links"]').style.getPropertyValue('--widget-height'), '430px')
