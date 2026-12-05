@@ -60,6 +60,8 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
     HTMLElement: window.HTMLElement, MutationObserver: window.MutationObserver,
     getComputedStyle: window.getComputedStyle.bind(window),
     ResizeObserver: class { observe() {} disconnect() {} },
+    // 테스트가 생성한 UUID만 통과시킨다. JSDOM에는 브라우저의 CSS.escape가 없다.
+    CSS: { escape(value) { assert.match(value, /^[a-zA-Z0-9_-]+$/); return value } },
     IS_REACT_ACT_ENVIRONMENT: true,
   }
   const previous = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
@@ -80,7 +82,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
   const click = async (node) => { assert.ok(node); await act(async () => { node.click() }) }
   const input = async (node, value) => {
     await act(async () => {
-      const prototype = node.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype
+      const prototype = Object.getPrototypeOf(node)
       Object.getOwnPropertyDescriptor(prototype, 'value').set.call(node, value)
       node.dispatchEvent(new window.Event('input', { bubbles: true }))
       node.dispatchEvent(new window.Event('change', { bubbles: true }))
@@ -117,6 +119,242 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
   }
   async function closeTheme() { await click(q('.theme-dialog .dialog-actions button')) }
   try {
+    await t.test('모든 테마에서 선택 메모·개별 크기를 재접속 복원하고 삭제 후 남은 메모를 선택한다', async () => {
+      for (const theme of themes) {
+        let { data, a } = fixture(theme)
+        const added = addMemo(data, a)
+        const secondId = added.memo.id
+        data = updateMemoContent(added.data, a, secondId, '선택 복원 확인')
+        data = setMemoSize(data, a, secondId, 'l', theme)
+        data = setMemoView(data, 'sheet', theme)
+        await mount(data)
+        await click([...q('.memo-picker').querySelectorAll('button')].at(1))
+        assert.equal(storage.snapshot().spaces[0].selectedMemoId, secondId)
+        await mount(null, storage)
+        assert.equal(q('.memo-text').id, `memo-${secondId}`, theme)
+        assert.equal(q('.memo-card').dataset.size, 'l', theme)
+        await click(q('.memo-delete'))
+        await click(button('삭제', q('dialog')))
+        assert.equal(q('.memo-text').id, `memo-${data.spaces[0].memos[0].id}`, theme)
+        assert.deepEqual(storage.snapshot().spaces[1], data.spaces[1])
+        await mount(null, storage)
+        assert.equal(storage.snapshot().spaces[0].memos.length, 1)
+        assert.equal(q('.memo-text').value, data.spaces[0].memos[0].content)
+      }
+    })
+
+    await t.test('손상된 선택 메모 정보는 첫 메모로 대체하고 읽기만으로 원본을 쓰지 않는다', async () => {
+      const { data } = fixture('sidebar-cork')
+      data.spaces[0].selectedMemoId = data.spaces[1].memos[0].id
+      await mount(data)
+      assert.equal(q('.memo-text').id, `memo-${data.spaces[0].memos[0].id}`)
+      assert.deepEqual(storage.snapshot(), data)
+      assert.equal(storage.writes, 0)
+      await input(q('.memo-text'), '선택 정보 복구 후 편집')
+      await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+      const expected = structuredClone(data)
+      delete expected.spaces[0].selectedMemoId
+      assert.deepEqual(storage.snapshot().spaces[1], expected.spaces[1])
+      assert.equal(storage.snapshot().spaces[0].selectedMemoId, undefined)
+      assert.equal(storage.snapshot().spaces[0].memos[0].content, '선택 정보 복구 후 편집')
+    })
+
+    await t.test('선택 메모 저장 실패는 선택과 초안을 유지하고 전체 재시도 뒤 재접속에서도 복원한다', async () => {
+      let { data, a } = fixture('sidebar-cork')
+      const added = addMemo(data, a)
+      data = setMemoView(added.data, 'sheet', 'sidebar-cork')
+      await mount(data)
+      const firstId = data.spaces[0].memos[0].id
+      await input(q('.memo-text'), '선택 직전 미저장 초안')
+      storage.fail = true
+      await click([...q('.memo-picker').querySelectorAll('button')].at(1))
+      assert.equal(q('.memo-text').id, `memo-${added.memo.id}`)
+      assert.ok(q('.memo-error').textContent.length > 0)
+      assert.deepEqual(storage.snapshot(), data)
+      await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+      storage.fail = false
+      await click(q('.save-status button'))
+      assert.equal(storage.snapshot().spaces[0].selectedMemoId, added.memo.id)
+      assert.equal(storage.snapshot().spaces[0].memos.find((memo) => memo.id === firstId).content, '선택 직전 미저장 초안')
+      await mount(null, storage)
+      assert.equal(q('.memo-text').id, `memo-${added.memo.id}`)
+      assert.equal(q('.memo-text').value, '')
+    })
+
+    await t.test('코르크의 여러 메모는 보기·영역 크기·테마·공간 전환 후에도 개별 설정과 독립 입력을 보존한다', async () => {
+      let { data, a } = fixture('sidebar-cork')
+      const firstId = data.spaces[0].memos[0].id
+      const added = addMemo(data, a)
+      const secondId = added.memo.id
+      data = updateMemoContent(added.data, a, secondId, '두 번째 메모')
+      data = setMemoSize(data, a, secondId, 'l', 'sidebar-cork')
+      data = setMemoView(data, 'sheet', 'sidebar-cork')
+      data = setWidgetSize(data, { spaceId: a, themeId: 'sidebar-cork', widgetId: 'memos', size: { width: 700, height: 650 } })
+      await mount(data)
+      const readCard = (id) => q(`#memo-${id}`).closest('.memo-card')
+      await input(q(`#memo-${firstId}`), '한글\n'.repeat(1250))
+      await click(button('모아 보기', q('.memo-views')))
+      assert.equal(q('.memo-widget').dataset.view, 'board')
+      assert.equal(q(`#memo-${firstId}`).value.length, 3750)
+      assert.equal(readCard(firstId).dataset.size, 's')
+      assert.equal(readCard(secondId).dataset.size, 'l')
+      await input(readCard(secondId).querySelector('.memo-size select'), 'm')
+      await click(readCard(secondId).querySelector('input[value="pink"]'))
+      await input(q(`#memo-${secondId}`), '')
+      await click(button('한 장', q('.memo-views')))
+      await click([...q('.memo-picker').querySelectorAll('button')].at(1))
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      assert.equal(q('.memo-text').value, '')
+      // 모의 DOM 치수로 이벤트→저장만 검사한다. 실제 입력 높이·줄바꿈 배치는 브라우저 검증 대상이다.
+      const widget = q('[data-widget="memos"]')
+      Object.defineProperty(widget.parentElement, 'clientWidth', { configurable: true, value: 1000 })
+      widget.parentElement.style.padding = '0px'
+      widget.getBoundingClientRect = () => ({ width: 700, height: 650 })
+      await act(async () => widget.querySelector('.widget-resize-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true })))
+      assert.equal(widgetSize(storage.snapshot(), a, 'memos', 'sidebar-cork').height, 700)
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      await selectSpace('검증 B')
+      await selectSpace('기본 공간')
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      await choose('basic')
+      await closeTheme()
+      await choose('sidebar-cork')
+      await closeTheme()
+      assert.equal(q('.memo-text').id, `memo-${secondId}`)
+      assert.equal(q('.memo-card').dataset.color, 'pink')
+      await click(button('모아 보기', q('.memo-views')))
+      const saved = storage.snapshot()
+      assert.equal(saved.spaces[0].memos[0].content, '한글\n'.repeat(1250))
+      assert.equal(saved.spaces[0].memos[1].content, '')
+      assert.equal(saved.spaces[0].memos[1].id, secondId)
+      assert.equal(readCard(firstId).dataset.size, 's')
+      assert.equal(readCard(secondId).dataset.size, 'm')
+      for (const id of themes.filter((id) => id !== 'sidebar-cork')) assert.deepEqual(saved.layout[id], data.layout[id])
+      await mount(null, storage)
+      assert.equal(q('.memo-widget').dataset.view, 'board')
+      assert.equal(readCard(secondId).dataset.color, 'pink')
+      assert.equal(q('[data-widget="memos"]').style.getPropertyValue('--widget-height'), '700px')
+      await click(button('한 장', q('.memo-views')))
+      assert.equal(q('.memo-text').id, `memo-${secondId}`, '재접속해도 두 번째 메모 선택을 복원한다')
+      await click(button('모아 보기', q('.memo-views')))
+      await click(button('삭제', readCard(secondId)))
+      assert.equal(window.document.querySelector(`#memo-${secondId}`), null)
+      assert.equal(q(`#memo-${firstId}`).value, '한글\n'.repeat(1250))
+      assert.equal(storage.snapshot().spaces[1].memos[0].content, data.spaces[1].memos[0].content)
+      assert.equal(storage.snapshot().spaces[0].selectedMemoId, firstId)
+    })
+
+    await t.test('코르크 메모의 5,000자 초안은 보기 전환·저장 실패·재시도에도 원래 ID와 크기를 유지한다', async () => {
+      let { data, a } = fixture('sidebar-cork')
+      const memoId = data.spaces[0].memos[0].id
+      data = setMemoView(data, 'sheet', 'sidebar-cork')
+      await mount(data)
+      const content = '가\n'.repeat(2500)
+      await input(q('.memo-text'), content)
+      storage.fail = true
+      await click(button('모아 보기', q('.memo-views')))
+      await act(async () => window.dispatchEvent(new window.Event('pagehide')))
+      assert.equal(q('.memo-text').value, content)
+      assert.equal(q('.memo-status').dataset.state, 'failed')
+      assert.deepEqual(storage.snapshot(), data)
+      await click(button('한 장', q('.memo-views')))
+      assert.equal(q('.memo-text').id, `memo-${memoId}`)
+      storage.fail = false
+      await click(button('다시 저장', q('.memo-status')))
+      assert.equal(q('.memo-status').dataset.state, 'saved')
+      assert.equal(storage.snapshot().spaces[0].memos[0].content, content)
+      assert.equal(storage.snapshot().spaces[0].memos.length, 1)
+      assert.equal(storage.snapshot().layout['sidebar-cork'].memo.sizes[memoId], 's')
+      await mount(null, storage)
+      assert.equal(q('.memo-text').value, content)
+      assert.equal(q('.memo-text').id, `memo-${memoId}`)
+    })
+
+    await t.test('미니멀 페이퍼만 제목 옆 추가 버튼으로 통합하고 다른 테마의 추가 타일을 유지한다', async () => {
+      for (const theme of themes) {
+        const { data } = fixture(theme)
+        data.spaces[0].links = []
+        await mount(data)
+        const links = q('.sc-links')
+        assert.equal(links.querySelectorAll('.sc-section-heading button').length, 1)
+        assert.equal(links.querySelectorAll('.sc-link-add').length, theme === 'basic' ? 0 : 1)
+        assert.equal(links.querySelectorAll('.sc-links-empty').length, theme === 'basic' ? 1 : 0)
+        assert.equal(window.document.querySelectorAll('.minimal-paper-layout').length, theme === 'basic' ? 1 : 0)
+        await click(button('바로가기 추가', links))
+        await input(q('.sc-dialog input:not([inputmode])'), '학교 한글😀')
+        await input(q('.sc-dialog input[inputmode="url"]'), 'example.com')
+        await submit(q('.sc-dialog form'))
+        assert.equal(window.document.querySelector('.sc-dialog'), null)
+        assert.equal(q('.sc-site-info strong').textContent, '학교 한글😀')
+        assert.equal(storage.snapshot().spaces[0].links[0].url, 'https://example.com/')
+        assert.equal(q('.sc-links').querySelectorAll('.sc-link-add').length, theme === 'basic' ? 0 : 1)
+        assert.equal(window.document.querySelector('.sc-links-empty'), null)
+        await mount(null, storage)
+        assert.equal(q('.sc-site-info strong').textContent, '학교 한글😀')
+      }
+    })
+
+    await t.test('미니멀 페이퍼의 단일 추가 버튼은 취소·검증·실패 입력 보존·중복 없는 재시도를 연결한다', async () => {
+      const { data } = fixture()
+      data.spaces[0].links = []
+      await mount(data)
+      const trigger = button('바로가기 추가', q('.sc-links'))
+      trigger.focus()
+      await click(trigger)
+      await input(q('.sc-dialog input:not([inputmode])'), '취소할 초안')
+      await click(button('취소', q('.sc-dialog')))
+      assert.deepEqual(storage.snapshot(), data)
+      assert.ok(window.document.activeElement === trigger, '제목 옆 버튼에 초점을 돌려준다')
+      await click(trigger)
+      await submit(q('.sc-dialog form'))
+      assert.match(q('.sc-error').textContent, /사이트 이름/)
+      await input(q('.sc-dialog input:not([inputmode])'), '검증 링크')
+      await input(q('.sc-dialog input[inputmode="url"]'), 'javascript:alert(1)')
+      await submit(q('.sc-dialog form'))
+      assert.ok(q('.sc-error').textContent.length > 0)
+      assert.equal(q('.sc-dialog input[inputmode="url"]').value, 'javascript:alert(1)')
+      assert.deepEqual(storage.snapshot(), data)
+      await input(q('.sc-dialog input[inputmode="url"]'), 'https://example.com/')
+      storage.fail = true
+      await submit(q('.sc-dialog form'))
+      assert.match(q('.sc-error').textContent, /브라우저 저장 공간이 부족해요/)
+      assert.equal(q('.sc-dialog input:not([inputmode])').value, '검증 링크')
+      assert.equal(q('.sc-dialog input[inputmode="url"]').value, 'https://example.com/')
+      assert.equal(q('.sc-links').querySelectorAll('.sc-link-tile').length, 1)
+      const pendingLabel = q('.sc-site-anchor').getAttribute('aria-label')
+      assert.deepEqual(storage.snapshot(), data)
+      await submit(q('.sc-dialog form'))
+      assert.equal(q('.sc-links').querySelectorAll('.sc-link-tile').length, 1)
+      storage.fail = false
+      await click(button('저장 재시도', q('.sc-dialog')))
+      assert.equal(window.document.querySelector('.sc-dialog'), null)
+      assert.equal(storage.snapshot().spaces[0].links.length, 1)
+      const id = storage.snapshot().spaces[0].links[0].id
+      await mount(null, storage)
+      assert.equal(storage.snapshot().spaces[0].links[0].id, id)
+      assert.equal(q('.sc-site-anchor').getAttribute('aria-label'), pendingLabel)
+    })
+
+    await t.test('미니멀 페이퍼의 기본 여백 변경은 저장된 시계·문구·바로가기 치수와 내용을 유지한다', async () => {
+      let { data, a } = fixture()
+      data.spaces[0].quote = '긴 한글 문구😀\n'.repeat(30)
+      const sizes = { clock: { width: 700, height: 330 }, quote: { width: 600, height: 410 }, links: { width: 1000, height: 350 } }
+      for (const [widgetId, size] of Object.entries(sizes)) data = setWidgetSize(data, { spaceId: a, themeId: 'basic', widgetId, size })
+      await mount(data)
+      for (const [widgetId, size] of Object.entries(sizes)) {
+        const node = q(`[data-widget="${widgetId}"]`)
+        assert.equal(node.style.getPropertyValue('--widget-width'), `${size.width}px`)
+        assert.equal(node.style.getPropertyValue('--widget-height'), `${size.height}px`)
+        assert.ok(node.querySelector('.widget-size-reset'))
+      }
+      assert.equal(q('.quote-text').textContent, data.spaces[0].quote)
+      assert.deepEqual(storage.snapshot(), data)
+      assert.equal(storage.writes, 0)
+      await mount(null, storage)
+      assert.deepEqual(storage.snapshot(), data)
+      assert.equal(q('[data-widget="quote"]').style.getPropertyValue('--widget-height'), '410px')
+    })
+
     await t.test('30개 방향의 테마 전환에서 내용·설정·ID를 보존하고 재마운트로 선택을 복원한다', async () => {
       for (const from of themes) {
         for (const to of themes.filter((id) => id !== from)) {
@@ -229,7 +467,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
         assert.equal(storage.snapshot().spaces[0].memos.length, 1)
         assert.equal(storage.snapshot().spaces[0].todos.length, 1)
         assert.equal(q('.memo-status').dataset.state, 'saved')
-        assert.match(q('.save-status').textContent, /저장됨/)
+        assert.equal(q('.save-status').textContent, '', '저장되면 실패 안내가 사라지고 평소 문구는 표시하지 않는다')
         await mount(null, storage)
         assert.equal(q('.memo-text').value, '최신 실패 초안\n덮어쓰지 않기')
         assert.equal(q('[data-widget="todos"]').dataset.size, 'm')
@@ -256,8 +494,141 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
         assert.deepEqual({ ...space, id: null }, { id: null, name: '새 빈 공간', quote: '', links: [], todos: [], memos: [] })
         assert.deepEqual(created.spaces.slice(0, 2), renamed.spaces)
         assert.deepEqual(created.layout, renamed.layout)
-        assert.deepEqual(created.spaceThemes, renamed.spaceThemes)
+        assert.deepEqual(created.spaceThemes, { ...renamed.spaceThemes, [space.id]: 'basic' })
       }
+    })
+
+    await t.test('새 공간은 현재 테마와 무관하게 기본 선택을 제공하고 선택한 6개 테마를 공간과 함께 복원한다', async () => {
+      for (const [index, target] of themes.entries()) {
+        const { data } = fixture(themes[(index + 1) % themes.length])
+        await mount(data)
+        const trigger = button('+ 새 공간', q('.space-actions'))
+        trigger.focus()
+        await click(trigger)
+        assert.equal(q('#space-theme').value, 'basic')
+        assert.equal(q('label[for="space-theme"]').textContent, '테마')
+        assert.deepEqual([...q('#space-theme').options].map((option) => option.value), themes)
+        await input(q('#space-name'), `선택한 테마 ${target}`)
+        await input(q('#space-theme'), target)
+        const writes = storage.writes
+        await submit(q('.space-dialog form'))
+        const created = storage.snapshot()
+        const space = created.spaces.at(-1)
+        assert.equal(storage.writes, writes + 1, '공간과 테마를 한 번에 저장한다')
+        assert.equal(created.activeSpaceId, space.id)
+        assert.equal(created.spaceThemes[space.id], target)
+        assert.deepEqual(created.spaces.slice(0, 2), data.spaces)
+        assert.deepEqual(created.spaceThemes, { ...data.spaceThemes, [space.id]: target })
+        assert.deepEqual(created.layout, data.layout)
+        assert.deepEqual({ ...space, id: null }, {
+          id: null, name: `선택한 테마 ${target}`, quote: '', links: [], todos: [], memos: [],
+        })
+        assert.equal(window.document.querySelector('.space-dialog'), null)
+        assert.ok(window.document.activeElement === q('.space-tab[aria-pressed="true"]'), '바뀐 레이아웃의 선택 공간으로 초점을 복귀한다')
+        await mount(null, storage)
+        assert.equal(window.document.documentElement.dataset.theme, target)
+        assert.deepEqual(storage.snapshot(), created)
+      }
+    })
+
+    await t.test('새 공간 생성의 취소·Escape와 한글 조합 Enter는 공간이나 저장값을 변경하지 않는다', async () => {
+      const { data } = fixture('retro-desktop')
+      await mount(data)
+      await click(q('.calendar-today-button'))
+      const dateLabel = q('.sc-date-filter').textContent
+      for (const dismiss of ['button', 'escape']) {
+        const trigger = button('+ 새 공간', q('.space-actions'))
+        trigger.focus()
+        await click(trigger)
+        await input(q('#space-name'), '취소할 공간')
+        await input(q('#space-theme'), 'emotional')
+        const event = new window.KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })
+        await act(async () => q('#space-name').dispatchEvent(event))
+        assert.equal(event.defaultPrevented, true)
+        assert.ok(q('.space-dialog').open)
+        if (dismiss === 'button') await click(button('취소', q('.space-dialog')))
+        else await act(async () => q('.space-dialog').dispatchEvent(new window.Event('cancel', { cancelable: true })))
+        assert.equal(window.document.querySelector('.space-dialog'), null)
+        assert.ok(window.document.activeElement === trigger, '취소 후 생성 버튼으로 초점을 복귀한다')
+        assert.deepEqual(storage.snapshot(), data)
+        assert.equal(storage.writes, 0)
+        assert.equal(q('.sc-date-filter').textContent, dateLabel)
+      }
+    })
+
+    await t.test('새 공간의 잘못된 이름·선택 불가 테마는 입력을 유지하고 저장하지 않는다', async () => {
+      const { data } = fixture('emotional')
+      await mount(data)
+      await click(q('.calendar-week-select[aria-label*="오늘"]'))
+      const dateLabel = q('.sc-date-filter').textContent
+      await click(button('+ 새 공간', q('.space-actions')))
+      await input(q('#space-theme'), 'postit-board')
+      for (const name of ['   ', data.spaces[0].name, '가'.repeat(21)]) {
+        await input(q('#space-name'), name)
+        await submit(q('.space-dialog form'))
+        assert.ok(q('#space-error').textContent)
+        assert.equal(q('#space-name').value, name)
+        assert.equal(q('#space-theme').value, 'postit-board')
+        assert.equal(q('.sc-date-filter').textContent, dateLabel)
+      }
+      await input(q('#space-name'), '유효한 이름')
+      // 준비되지 않은 테마가 이벤트로 전달되더라도 생성 전에 거부한다.
+      const unavailable = window.document.createElement('option')
+      unavailable.value = 'custom'
+      unavailable.textContent = '준비 중'
+      q('#space-theme').append(unavailable)
+      await input(q('#space-theme'), 'custom')
+      await submit(q('.space-dialog form'))
+      assert.match(q('#space-error').textContent, /사용 가능한 테마/)
+      assert.equal(q('#space-name').value, '유효한 이름')
+      assert.deepEqual(storage.snapshot(), data)
+      assert.equal(storage.writes, 0)
+      assert.equal(q('.sc-date-filter').textContent, dateLabel)
+      await click(button('취소', q('.space-dialog')))
+    })
+
+    await t.test('새 공간 저장 실패 뒤 공통 재시도는 같은 ID·이름·선택 테마를 중복 없이 저장한다', async () => {
+      const initial = createDefaultData()
+      const data = setSpaceTheme(initial, initial.activeSpaceId, 'sidebar-cork')
+      await mount(data)
+      await click(button('+ 새 공간', q('.space-actions')))
+      await input(q('#space-name'), '취업 준비')
+      await input(q('#space-theme'), 'emotional')
+      storage.fail = true
+      await submit(q('.space-dialog form'))
+      assert.equal(window.document.querySelector('.space-dialog'), null)
+      assert.equal(window.document.documentElement.dataset.theme, 'emotional')
+      const selected = q('.space-tab[aria-pressed="true"]')
+      assert.equal(selected.textContent, '취업 준비')
+      assert.equal(window.document.querySelectorAll('.space-tab').length, 2)
+      assert.match(q('.save-status').textContent, /저장하지 못했어요/)
+      assert.doesNotMatch(q('.save-status').textContent, /저장됨/)
+      assert.deepEqual(storage.snapshot(), data)
+      await click(q('.save-status button'))
+      assert.equal(window.document.querySelectorAll('.space-tab').length, 2)
+      assert.ok(q('.space-tab[aria-pressed="true"]') === selected, '실패한 재시도에서도 같은 공간 ID를 유지한다')
+      assert.deepEqual(storage.snapshot(), data)
+      await click(q('.quote-edit'))
+      await input(q('#quote-input'), '재시도 전 최신 문구')
+      await submit(q('.quote-card form'))
+      storage.fail = false
+      await click(q('.save-status button'))
+      const saved = storage.snapshot()
+      const space = saved.spaces[1]
+      assert.equal(saved.spaces.length, 2)
+      assert.equal(saved.activeSpaceId, space.id)
+      assert.equal(space.name, '취업 준비')
+      assert.equal(space.quote, '재시도 전 최신 문구')
+      assert.ok(q('.space-tab[aria-pressed="true"]') === selected, '성공한 재시도도 기존 공간을 저장한다')
+      assert.deepEqual(saved.spaceThemes, { ...data.spaceThemes, [space.id]: 'emotional' })
+      assert.deepEqual(saved.spaces[0], data.spaces[0])
+      assert.match(q('.save-status').textContent, /저장됨/)
+      await mount(null, storage)
+      assert.equal(storage.snapshot().activeSpaceId, space.id)
+      assert.equal(storage.snapshot().spaces.length, 2)
+      assert.equal(storage.snapshot().spaces[1].id, space.id)
+      assert.equal(storage.snapshot().spaces[1].quote, '재시도 전 최신 문구')
+      assert.equal(window.document.documentElement.dataset.theme, 'emotional')
     })
 
     await t.test('모든 테마의 메모 대기 저장·문구 초안·실행 중 집중은 전환 뒤에도 유지한다', async () => {
@@ -465,6 +836,11 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       assert.match(q('.sc-date-filter').textContent, new RegExp(otherDate))
       assert.match(q('.sc-todos .sc-empty small').textContent, /전체 날짜 보기/)
       assert.equal(q('.calendar-today-button').disabled, false)
+      assert.equal(q('.calendar-today-button').getAttribute('aria-label'), '오늘 날짜의 할 일 보기')
+      assert.match(q('.calendar-today-button').title, /오늘 기한/)
+      assert.equal(q('.sc-date-filter').getAttribute('role'), null)
+      assert.equal(q('.sc-date-filter > span').getAttribute('role'), 'status')
+      assert.equal(q('.sc-date-filter > span').querySelector('button'), null)
       await click([...q('.sc-segmented').querySelectorAll('button')].find((node) => node.textContent.trim().startsWith('진행 중')))
       await click(q('.calendar-today-button'))
       assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 1)
@@ -495,6 +871,76 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       await click(clearTodo)
       assert.ok(window.document.activeElement === q('.sc-segmented button[aria-pressed="true"]'), '날짜 해제 뒤 완료 필터로 초점 복귀')
       assert.equal(window.document.querySelector('.sc-date-filter'), null)
+    })
+
+    await t.test('새 공간 이름 검증 실패·취소는 날짜 조건을 유지하고 실제 생성 때만 해제한다', async () => {
+      for (const invalidName of ['   ', '검증 B', '가'.repeat(21)]) {
+        const { data } = fixture('emotional')
+        const now = new Date()
+        const key = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+        data.spaces[0].todos[0].dueDate = key
+        data.spaces[0].todos.push({ ...data.spaces[0].todos[0], id: 'other-date', dueDate: null })
+        await mount(data)
+        await click(q('.calendar-week-select[aria-label*="오늘"]'))
+        const snapshot = storage.snapshot()
+        await click(button('+ 새 공간', q('.space-actions')))
+        await input(q('#space-name'), invalidName)
+        await input(q('#space-theme'), 'retro-desktop')
+        await submit(q('dialog form'))
+        assert.ok(q('#space-error').textContent.length > 0)
+        assert.match(q('.sc-date-filter').textContent, new RegExp(key))
+        assert.equal(window.document.querySelectorAll('.sc-todo-row').length, 1)
+        assert.deepEqual(storage.snapshot(), snapshot)
+        await click(button('취소', q('dialog')))
+        assert.match(q('.sc-date-filter').textContent, new RegExp(key))
+        assert.equal(window.document.querySelector('dialog'), null)
+        await click(button('+ 새 공간', q('.space-actions')))
+        await input(q('#space-name'), '새 공간 검증')
+        await input(q('#space-theme'), 'retro-desktop')
+        storage.fail = true
+        await submit(q('dialog form'))
+        assert.equal(window.document.querySelector('.sc-date-filter'), null)
+        assert.equal(window.document.querySelectorAll('.space-tab').length, 3)
+        assert.equal(storage.snapshot().spaces.length, 2)
+        assert.equal(window.document.documentElement.dataset.theme, 'retro-desktop')
+        const selected = q('.space-tab[aria-pressed="true"]')
+        await click(q('.save-status button'))
+        assert.equal(q('.space-tab[aria-pressed="true"]'), selected)
+        assert.equal(window.document.querySelectorAll('.space-tab').length, 3)
+        storage.fail = false
+        await click(q('.save-status button'))
+        const saved = storage.snapshot()
+        assert.equal(saved.spaces.length, 3)
+        assert.equal(saved.spaceThemes[saved.activeSpaceId], 'retro-desktop')
+        assert.equal(q('.space-tab[aria-pressed="true"]'), selected)
+        await mount(null, storage)
+        assert.equal(window.document.documentElement.dataset.theme, 'retro-desktop')
+        assert.equal(storage.snapshot().activeSpaceId, saved.activeSpaceId)
+        assert.equal(window.document.querySelector('.sc-date-filter'), null)
+      }
+    })
+
+    await t.test('날짜 선택 후 6개 테마로 정상 생성하면 빈 공간·선택 테마를 저장하고 이전 날짜를 해제한다', async () => {
+      for (const target of themes) {
+        const { data, a } = fixture('emotional')
+        await mount(data)
+        await click(q('.calendar-week-select[aria-label*="오늘"]'))
+        assert.ok(q('.sc-date-filter'))
+        await click(button('+ 새 공간', q('.space-actions')))
+        await input(q('#space-name'), `새 ${target}`)
+        await input(q('#space-theme'), target)
+        await submit(q('.space-dialog form'))
+        const saved = storage.snapshot()
+        const created = saved.spaces.find((space) => space.id === saved.activeSpaceId)
+        assert.equal(saved.spaces.length, 3)
+        assert.equal(saved.spaceThemes[created.id], target)
+        assert.equal(window.document.documentElement.dataset.theme, target)
+        assert.deepEqual([created.links, created.todos, created.memos], [[], [], []])
+        assert.deepEqual(saved.spaces.slice(0, 2), data.spaces)
+        assert.equal(window.document.querySelector('.sc-date-filter'), null)
+        await selectSpace(data.spaces.find((space) => space.id === a).name)
+        assert.equal(window.document.querySelector('.sc-date-filter'), null)
+      }
     })
 
     await t.test('파손된 저장 원본은 App 재시도 뒤에도 덮어쓰지 않는다', async () => {

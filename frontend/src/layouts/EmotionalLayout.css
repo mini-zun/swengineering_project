@@ -62,14 +62,13 @@
 }
 
 /* 맨 위: 이름과 테마 버튼 */
-.emotional-layout .emotional-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; min-height: 52px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
+.emotional-layout .emotional-header { padding-right: var(--theme-button-space); display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; min-height: 52px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
 .emotional-layout .emotional-brand { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-right: auto; color: var(--emotional-olive); text-decoration: none; }
 .emotional-layout .emotional-brand svg { align-self: center; flex-shrink: 0; }
 .emotional-layout .emotional-brand strong { font: italic 700 34px/1 var(--emotional-script); letter-spacing: .01em; }
 .emotional-layout .emotional-brand span { margin-left: 12px; font: italic 13px var(--emotional-serif); color: var(--color-text-muted); }
 .emotional-layout .emotional-welcome { font-size: 13px; letter-spacing: .04em; color: var(--color-text-muted); }
-.emotional-layout .theme-button { border: 0; font-size: 14px; color: var(--color-text); padding: 8px 10px; }
-.emotional-layout .theme-button::before { content: '⇄'; margin-right: 8px; color: var(--emotional-olive); }
+.emotional-layout .theme-button { border: 1px solid var(--color-border); font-size: 14px; color: var(--color-text); padding: 8px 14px; }
 
 /* 시계 | 문구 | 사진 장식. 줄바꿈되는 한 줄이라 크기를 바꿔도 겹치지 않는다. */
 .emotional-layout .emotional-hero { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 28px; padding: 10px 0 6px; }
@@ -163,7 +162,7 @@
 .emotional-layout .emotional-week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 44px; margin-top: 18px; padding-bottom: 6px; border-bottom: 1px solid var(--color-border); }
 .emotional-layout .widget-calendar { --widget-default-width: calc((100% - 44px) * 58 / 97); border-radius: 0; }
 .emotional-layout .emotional-motto { flex: 1 1 240px; text-align: center; font: italic 18px var(--emotional-script); color: var(--color-text-muted); }
-.emotional-layout .calendar { --calendar-today-bg: transparent; --calendar-today-fg: var(--color-text); --calendar-accent: transparent; --calendar-radius: 999px; --calendar-day-size: 14px; --calendar-label-size: 13px; flex-direction: row; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+.emotional-layout .calendar { --calendar-today-bg: transparent; --calendar-today-fg: var(--color-text); --calendar-accent: transparent; --calendar-selected: var(--emotional-olive); --calendar-radius: 999px; --calendar-day-size: 14px; --calendar-label-size: 13px; flex-direction: row; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
 .emotional-layout .calendar .calendar-heading { font-family: inherit; font-size: 13px; font-weight: 400; color: var(--color-text-muted); flex-shrink: 0; }
 /* 두 자리 날짜(일 29)가 줄바꿈되지 않도록 칸 폭을 확보하고, 부족하면 다음 줄로 내린다. */
 .emotional-layout .calendar-week { flex: 1 1 340px; min-width: min(100%, 340px); }

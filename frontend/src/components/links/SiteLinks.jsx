@@ -87,6 +87,7 @@ export function SiteLinks({
   onDelete,
   onRetry,
   disabled = false,
+  showAddTile = true,
 }) {
   const [form, setForm] = useState(null),
     [deleting, setDeleting] = useState(null)
@@ -153,7 +154,7 @@ export function SiteLinks({
             </div>
           </article>
         ))}
-        <button
+        {showAddTile && <button
           className="sc-link-add"
           disabled={disabled}
           onClick={() => setForm({ spaceId, link: null })}
@@ -167,8 +168,9 @@ export function SiteLinks({
               ? '나에게 필요한 링크를 더해보세요'
               : '첫 바로가기를 등록해보세요'}
           </small>
-        </button>
+        </button>}
       </div>
+      {!showAddTile && items.length === 0 && <p className="sc-links-empty">아직 등록한 바로가기가 없어요.</p>}
       {form && (
         <LinkForm
           key={form.link?.id || 'new'}

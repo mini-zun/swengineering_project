@@ -35,8 +35,7 @@ export default function MemoWidget({ space, layout, memos, persisted, allowViewS
     const index = items.findIndex((item) => item.memo.id === memoId)
     const next = items[index + 1] ?? items[index - 1]
     if (!run(() => memos.remove(space.id, memoId))) return
-    // 다음 메모(없으면 이전 메모)를 보여 주고 그 입력창으로, 남은 메모가 없으면 '새 메모' 버튼으로 초점을 옮긴다.
-    if (next) memos.select(space.id, next.memo.id)
+    // 선택 메모 삭제 시 다음/이전 선택은 공통 상태가 갱신한다. 남은 입력창 또는 추가 버튼에 초점을 옮긴다.
     focusAfterDelete.current = next ? next.memo.id : 'add'
   }
 
@@ -64,6 +63,6 @@ export default function MemoWidget({ space, layout, memos, persisted, allowViewS
     {error && <div className="memo-error" role="alert">{error}</div>}
     {!items.length ? <div className="memo-empty">아직 메모가 없어요. ‘새 메모’로 떠오른 생각을 적어 보세요.</div>
       : layout.view === 'board' ? <MemoBoard>{items.map(card)}</MemoBoard>
-        : <MemoSheet items={items} selectedId={selected.memo.id} onSelect={(memoId) => memos.select(space.id, memoId)}>{card(selected)}</MemoSheet>}
+        : <MemoSheet items={items} selectedId={selected.memo.id} onSelect={(memoId) => run(() => memos.select(space.id, memoId))}>{card(selected)}</MemoSheet>}
   </div>
 }

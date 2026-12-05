@@ -50,3 +50,18 @@ test('포스트잇 집중 안내 summary 초점선은 어두운 카드에서 구
   assert.equal(dialogAccent, rootAccent)
   assert.ok(contrast(dialogAccent, surface) >= 3)
 })
+
+test('포스트잇 메모·바로가기 제목 컨트롤은 종이 배경을 유지한다 (SCRUM-54 리뷰)', () => {
+  const rule = declarations('.postit-board-layout .memo-header, .postit-board-layout .memo-picker, .postit-board-layout .widget-links .sc-section-heading {')
+  assert.match(rule, /background:\s*var\(--pb-paper\)/)
+})
+
+test('포스트잇 시계·타이머의 기본 크기 버튼과 드래그 치수는 어두운 바탕에 밝은 글자로 읽힌다 (SCRUM-54 리뷰)', () => {
+  const rule = declarations('.postit-board-layout :is(.widget-clock, .widget-timer) > .widget-resize-tools :is(.widget-size-reset, .widget-dimensions)')
+  const palette = declarations('.postit-board-layout {')
+  const resolve = (value) => value.startsWith('var(') ? palette.match(new RegExp(`${value.slice(4, -1)}:\\s*(#[0-9a-f]{6})`, 'i'))?.[1] : value
+  const background = resolve(rule.match(/background:\s*(#[0-9a-f]{6}|var\([^)]+\))/i)?.[1] ?? '')
+  const foreground = resolve(rule.match(/(?:^|;)\s*color:\s*(#[0-9a-f]{6}|var\([^)]+\))/i)?.[1] ?? '')
+  assert.ok(background && foreground, '배경과 글자색을 함께 지정해야 한다')
+  assert.ok(contrast(background, foreground) >= 4.5)
+})

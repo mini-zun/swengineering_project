@@ -9,7 +9,7 @@ import MemoWidget from './components/memos/MemoWidget.jsx'
 import { useMemos } from './hooks/useMemos.js'
 import { memoLayout } from './state/memos.js'
 import { WIDGET_LABELS, setWidgetSize, widgetSize } from './state/widgetSizes.js'
-import { setSpaceTheme } from './state/themes.js'
+import { DEFAULT_THEME_ID, setSpaceTheme } from './state/themes.js'
 import { themeName, themeOptions } from './themes/catalog.js'
 import { AVAILABLE_THEME_IDS, THEME_RENDERERS } from './themes/renderers.js'
 import { ThemeButton, ThemeDialog } from './components/themes/ThemePicker.jsx'
@@ -54,7 +54,7 @@ export default function App() {
   // 자동 저장처럼 렌더 사이에 일어나는 변경이 서로 덮어쓰지 않도록 가장 최근 데이터를 따로 들고 있는다.
   const latest = useRef(session.data)
   useEffect(() => { latest.current = session.data }, [session.data])
-  const memos = useMemos(commit, themeId)
+  const memos = useMemos(commit, themeId, data)
   const quotes = useQuotes(commit)
   useEffect(() => {
     if (session.status !== 'new') return
@@ -110,6 +110,7 @@ export default function App() {
     onWidgetSizeChange={(widgetId, size) => commit((current) => setWidgetSize(current, { spaceId: activeSpace.id, themeId, widgetId, size }))}
     slots={{
       links: <SiteLinks ref={linkInput} key={activeSpace.id} spaceId={activeSpace.id} links={activeSpace.links}
+        showAddTile={themeId !== DEFAULT_THEME_ID}
         onRetry={() => commit((current) => current)}
         onAdd={(spaceId, value) => dispatch({ type: 'link/add', spaceId, ...value })}
         onEdit={(spaceId, id, value) => dispatch({ type: 'link/edit', spaceId, id, ...value })}
@@ -151,7 +152,7 @@ export default function App() {
         onRetry={() => commit((current) => current)} />,
       memos: <MemoWidget space={activeSpace} layout={memoLayout(data, themeId)} memos={memos} persisted={session.status === 'saved'} />,
     }}
-    tabs={<SpaceTabs spaces={data.spaces} activeSpaceId={data.activeSpaceId}
+    tabs={<SpaceTabs spaces={data.spaces} activeSpaceId={data.activeSpaceId} themeOptions={themes.options}
       onSelect={(id) => {
         if (!data.spaces.some((space) => space.id === id)) return
         // 이전 공간의 대기 중인 메모를 원래 공간에 먼저 저장한다.
@@ -159,7 +160,18 @@ export default function App() {
         memos.flush(data.activeSpaceId)
         commit((current) => ({ ...current, activeSpaceId: id }))
       }}
-      onCreate={(name) => { setDateFilter(null); memos.flush(data.activeSpaceId); commit((current) => createSpace(current, name)) }}
+      onCreate={(name, selectedThemeId) => {
+        if (!AVAILABLE_THEME_IDS.includes(selectedThemeId)) throw new Error('사용 가능한 테마를 선택해 주세요.')
+        memos.flush(data.activeSpaceId)
+        // 공간과 테마를 함께 저장해 재시도가 새 ID의 공간을 추가하지 않게 한다.
+        const result = commit((current) => {
+          const next = createSpace(current, name)
+          return setSpaceTheme(next, next.activeSpaceId, selectedThemeId)
+        })
+        // 검증 예외 때는 유지하고, 저장 실패여도 새 공간이 반영된 뒤에는 해제한다.
+        setDateFilter(null)
+        return result
+      }}
       onRename={(id, name) => commit((current) => renameSpace(current, id, name))}
       onDelete={(id) => { setDateFilter(null); commit((current) => deleteSpace(current, id)); memos.forgetSpace(id); quotes.discard(id) }} />}
     quote={<Quote key={activeSpace.id} value={activeSpace.quote}
@@ -168,9 +180,8 @@ export default function App() {
       onDraftChange={(content) => quotes.edit(activeSpace.id, content)}
       onCancel={() => quotes.discard(activeSpace.id)}
       onSave={() => quotes.save(activeSpace.id)} />}
+    // SCRUM-54: 평소에는 하단 저장 문구를 표시하지 않고, 저장 실패 안내와 재시도만 보여 준다.
     status={<div className="save-status" role="status">
-      {session.status === 'saved' && '저장됨 · 이 브라우저에 보관돼요'}
-      {session.status === 'new' && '공간을 만들거나 문구를 입력하며 시작해 보세요.'}
       {session.status === 'failed' && <><span>저장하지 못했어요. 새로고침하면 저장하지 못한 내용이 사라질 수 있어요. {session.saveError}</span>
         <button onClick={() => { memos.retryAll(); commit((current) => current) }}>저장 재시도</button></>}
     </div>} />

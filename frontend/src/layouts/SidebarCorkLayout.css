@@ -67,9 +67,8 @@
 .sidebar-cork-layout .space-tab.selected::before { content: '●'; font-size: 9px; margin-right: 10px; }
 .sidebar-cork-layout .space-actions { flex-wrap: wrap; gap: 4px; }
 .sidebar-cork-layout .space-actions button:first-child { flex-basis: 100%; text-align: left; border-radius: 3px; }
-.sidebar-cork-layout .cork-sidebar-note { margin-top: auto; padding: 16px 12px; border: 1px solid #ddcfad; border-radius: 8px; font-size: 12px; line-height: 1.9; }
 .sidebar-cork-layout .cork-workspace { min-width: 0; }
-.sidebar-cork-layout .cork-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 8px 32px; background: #f5ecd8; border-bottom: 1px solid #ac8856; }
+.sidebar-cork-layout .cork-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 8px var(--theme-button-space) 8px 32px; background: #f5ecd8; border-bottom: 1px solid #ac8856; }
 .sidebar-cork-layout .cork-topbar > p { font-size: 12px; overflow-wrap: anywhere; min-width: 0; flex: 1 1 150px; }
 .sidebar-cork-layout .cork-topbar > p > span { margin: 0 12px; color: #ad946c; }
 .sidebar-cork-layout .widget-clock { --widget-default-width: 270px; --widget-default-height: 76px; margin: 0; padding: 0 4px; border-radius: 3px; }
@@ -91,8 +90,7 @@
 .sidebar-cork-layout .quote-display { flex-direction: row; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .sidebar-cork-layout .quote-text { font-size: 14px; text-align: left; }
 .sidebar-cork-layout .quote-edit { flex-shrink: 0; }
-.sidebar-cork-layout .cork-resize-hint { margin: 16px 0; font-size: 12px; color: #50371e; }
-.sidebar-cork-layout .cork-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); align-items: start; gap: 24px; }
+.sidebar-cork-layout .cork-columns { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); align-items: start; gap: 24px; }
 .sidebar-cork-layout .cork-primary, .sidebar-cork-layout .cork-secondary { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 26px; }
 .sidebar-cork-layout .cork-columns .widget { --widget-default-width: 100%; margin: 0; border-radius: 2px; }
 .sidebar-cork-layout .widget-todos, .sidebar-cork-layout .widget-calendar, .sidebar-cork-layout .widget-dday { background: var(--cork-paper); padding: 18px 16px 4px; box-shadow: 1px 4px 7px #51371b33; }
@@ -107,8 +105,7 @@
   padding: 10px 12px;
   border-radius: 2px;
 }
-.sidebar-cork-layout .widget-links > .widget-resize-footer,
-.sidebar-cork-layout .widget-memos > .widget-resize-footer { background: var(--cork-paper); border-radius: 2px; }
+.sidebar-cork-layout :is(.widget-links, .widget-memos) { --widget-tools-bg: var(--cork-paper); }
 .sidebar-cork-layout .sc-links-grid { gap: 12px; }
 .sidebar-cork-layout .sc-link-tile { border-radius: 1px; background: var(--cork-paper); box-shadow: 1px 3px 5px #51371b2b; }
 .sidebar-cork-layout .sc-site-icon { border-radius: 2px; background: #efe1bd; color: #8a6039; }
@@ -123,6 +120,22 @@
 .sidebar-cork-layout .memo-card { position: relative; margin-top: 6px; }
 .sidebar-cork-layout .memo-card::before { content: ''; position: absolute; width: 8px; height: 8px; border-radius: 50%; left: calc(50% - 4px); top: -4px; background: radial-gradient(circle at 30% 25%, #faf1c8, #ab924b); box-shadow: 1px 2px 2px #51371b55; pointer-events: none; }
 .sidebar-cork-layout .memo-empty { background: #f9e99c; border-radius: 1px; box-shadow: var(--memo-shadow); border: 1px solid #dfcc86; }
+/* 한 장 보기는 바깥 위젯 → 내용 → 선택 카드까지 남는 높이를 전달한다.
+   고정 높이가 없을 때는 기존 크기 단계를 사용하고, 작아지면 내용 영역에서 스크롤한다. */
+.sidebar-cork-layout .widget-memos > .widget-content { display: flex; flex-direction: column; }
+.sidebar-cork-layout .memo-widget[data-view="sheet"],
+.sidebar-cork-layout .memo-sheet { flex: 1 1 auto; min-height: 0; }
+/* 카드는 최소 입력 높이와 도구·상태를 담는다. 넘치는 높이는 바깥 내용 영역이 스크롤한다. */
+.sidebar-cork-layout .memo-sheet > .memo-card { flex: 1 1 auto; }
+.sidebar-cork-layout .memo-header,
+.sidebar-cork-layout .memo-error,
+.sidebar-cork-layout .memo-picker,
+.sidebar-cork-layout .memo-toolbar,
+.sidebar-cork-layout .memo-status { flex-shrink: 0; }
+.sidebar-cork-layout .memo-sheet .memo-text { flex: 1 1 var(--_memo-height, var(--_memo-height-m)); height: auto; min-height: 80px; }
+/* 개별 카드의 너비·높이를 늘려 칸을 채우지 않는다. 좁은 영역에서는 너비만 제한한다. */
+.sidebar-cork-layout .memo-board { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.sidebar-cork-layout .memo-board > .memo-card { flex: 0 0 var(--memo-board-min-width, 240px); max-width: 100%; }
 .sidebar-cork-layout .widget-timer {
   --sc-focus-text: #fff8df;
   --color-text: #fff8df;
@@ -191,9 +204,10 @@
   .sidebar-cork-layout .cork-sidebar { border-right: 0; border-bottom: 6px solid #9b7046; padding: 18px; }
   .sidebar-cork-layout .cork-sidebar-heading { margin-top: 4px; }
   .sidebar-cork-layout .space-tabs { max-height: 180px; }
-  .sidebar-cork-layout .cork-sidebar-note { display: none; }
   .sidebar-cork-layout .cork-board { padding: 22px 16px; }
-  .sidebar-cork-layout .cork-topbar { padding: 8px 16px; }
+  .sidebar-cork-layout .cork-topbar { padding: 8px var(--theme-button-space) 8px 16px; }
   .sidebar-cork-layout .cork-welcome { padding: 24px 18px; }
   .sidebar-cork-layout .cork-secondary > .widget { --widget-default-width: 100%; }
 }
+/* 보드 아래 여백 32px와 합쳐 다른 테마와 비슷한 하단 간격을 둔다(SCRUM-54). */
+.sidebar-cork-layout { --page-bottom-space: 16px; }

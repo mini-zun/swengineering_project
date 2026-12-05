@@ -28,7 +28,7 @@ export default function RetroDesktopLayout({ tabs, themeControl, quote, space, s
   return <div className="basic-layout retro-desktop-layout">
     <a className="skip-link" href="#main">본문으로 이동</a>
     <header className="rd-header"><a href="#main" className="rd-brand"><span aria-hidden="true">▦</span> 내 시작페이지</a>
-      <h1>{space.name} — Personal Desktop</h1>{themeControl}</header>
+      <h1>{space.name} — 내 데스크톱</h1>{themeControl}</header>
     <div className="rd-desktop">
       <aside className="rd-spaces" aria-label="공간 관리 사이드바"><h2>내 공간</h2>{tabs}</aside>
       <main id="main" className="rd-workspace" tabIndex={-1} aria-label={`${space.name} 공간`}>

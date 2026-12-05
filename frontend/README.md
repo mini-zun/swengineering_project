@@ -14,6 +14,16 @@ React 19 + Vite 8 + JavaScript 프로젝트입니다. npm과 기존 package-lock
 - 미니멀 페이퍼의 시계·문구 여백과 중복 추가 버튼, 감성의 문구 스크롤·빈 영역, 포스트잇 바로가기 위치, 코르크 메모 입력 영역 확장을 개선합니다.
 - 아래 메모 20개 제한과 타이머·이미지 등의 구현 제안값은 최종 정책 확정과 구분합니다. 미확정 사항은 명세서 8절을 참고하세요.
 
+## 새 공간 생성 시 테마 선택 (#36, SCRUM-52)
+
+새 공간 창에서 이름과 테마를 함께 선택합니다. 기본 선택은 현재 공간의 테마와 관계없이 미니멀 페이퍼입니다. 기존 테마 카탈로그를 재사용하며 실제 렌더러가 있는 테마만 선택할 수 있습니다.
+
+확인하면 새 공간과 선택 테마를 공통 저장 경로에서 한 번에 반영합니다. 저장 실패 시에도 새 공간·ID·이름·테마를 유지하고 하단의 저장 재시도로 최신 내용을 저장합니다. 취소하면 생성하지 않으며, 이름 오류는 입력과 선택한 테마를 유지합니다.
+
+PR #39에서 #44의 날짜 조회를 통합했습니다. 날짜를 선택한 상태에서 생성하면 이름·테마 검증과 공통 commit 후 날짜 조건을 해제합니다. 잘못된 이름·사용 불가 테마·취소·Escape에서는 기존 날짜를 유지하며, 저장 실패 때도 새 공간은 메모리에 반영되므로 날짜 조건을 해제하고 같은 ID로 재시도합니다.
+
+테마 변경으로 레이아웃이 교체되면 생성 대화상자를 닫은 뒤 새 레이아웃의 선택 공간 탭으로 초점을 옮깁니다. 같은 레이아웃에서는 기존 대화상자 초점 복귀 규칙을 따릅니다. 자동 검사와 실제 브라우저 확인 범위는 docs/test-results.md에 기록합니다.
+
 ## 실행과 검사
 
 프로젝트 폴더(`frontend/`)에서 실행합니다. 검증 환경: Windows, Node v24.18.0, npm 11.16.0.
@@ -53,7 +63,7 @@ App이 공통 상태를 소유하고 `useQuotes`가 공간 ID별 문구 초안�
 
 | 컴포넌트 | 입력 | 변경 이벤트 / 책임 |
 |---|---|---|
-| components/spaces/SpaceTabs.jsx | spaces, activeSpaceId | onSelect(spaceId), onCreate(name), onRename(spaceId, name), onDelete(spaceId) |
+| components/spaces/SpaceTabs.jsx | spaces, activeSpaceId, themeOptions | onSelect(spaceId), onCreate(name, themeId), onRename(spaceId, name), onDelete(spaceId). 생성 시 이름·테마를 App에 전달 |
 | components/quote/Quote.jsx | 해당 공간 value, draft(null 또는 { content, error }) | onEdit(), onDraftChange(text), onSave(), onCancel(). App에서 공간 ID를 연결 |
 | hooks/useQuotes.js, state/quotes.js | App의 commit(updater), 공간 ID·내용 | 공간별 초안·수동 저장·실패 표시·재시도 성공 후 정리. 공간 삭제 시 초안 제거 |
 | layouts/BasicLayout.jsx | tabs, themeControl, quote, space, status, slots, widgetSizes | 기본 테마 배치·치수와 onWidgetSizeChange(widgetId, size). App에서 spaceId·themeId를 연결 |
@@ -287,6 +297,10 @@ App의 links·todos·timer 슬롯에 연결합니다. 각 컴포넌트는 독자
 
 공통 버튼·폼·대화상자는 components/productivity/components.css,
 각 기능은 SiteLinks.css·TodoList.css·FocusTimer.css로 나뉩니다.
+
+사이드바 코르크의 한 장 메모는 바깥 영역 높이에 맞춰 입력창이 늘거나 줄어듭니다. 모아 보기에서는 개별 s/m/l 높이를 유지하며 240px 기준 카드가 너비에 따라 줄바꿈합니다. 배치 규칙은 `SidebarCorkLayout.css` 안에 한정합니다(SCRUM-58 / #38). 선택 메모는 공간별 선택 필드 `spaces[].selectedMemoId`에 저장해 재접속 때 복원하며, 필드 없는 기존 데이터는 첫 메모를 표시합니다. 공통 호출부는 `useMemos(commit, themeId, data)`입니다. 실제 화면 검증 현황은 [검증 기록](../docs/test-results.md)의 SCRUM-58 절을 참고하세요.
+
+`SiteLinks.showAddTile`은 기본값 true인 표시 옵션입니다. App에서 미니멀 페이퍼에만 false를 전달해 제목 옆 추가 버튼 하나와 짧은 빈 목록 안내를 제공합니다. 등록·취소·검증·실패 재시도는 공통 동작을 사용합니다. 미니멀 페이퍼의 시계·문구 기본 높이와 간격은 `.minimal-paper-layout`에서 줄이며, 저장된 픽셀 크기는 유지합니다(SCRUM-55 / #37).
 기본 팔레트는 미니멀 페이퍼(배경 #F7F6F3, 글자 #1C1C1A, 보조 #5E5D58, 테두리 #E2E0DA, 강조 #2456D6)입니다.
 테마는 --sc-text, --sc-muted, --sc-line, --sc-accent, --sc-surface 등의 변수를 재정의합니다.
 
@@ -333,6 +347,6 @@ App의 links·todos·timer 슬롯에 연결합니다. 각 컴포넌트는 독자
 
 ## 감성 개선 (SCRUM-56)
 
-주간/월간 보기와 할 일 날짜 필터를 공유합니다. 공간 전환·새로고침에는 해제하고 같은 공간 테마 전환에는 유지합니다. 문구·빈 바로가기 기본 여백도 줄입니다.
+**공통 동작:** 6개 제공 테마에서 달력 날짜 선택과 할 일 기한 필터를 연결합니다. 감성에만 주간/월간 보기 전환을 추가합니다. 오늘 버튼은 명세 FR-15.2에 따라 이번 달로 이동하면서 오늘 날짜를 선택해 오늘 기한의 할 일을 조회합니다. 버튼 설명에도 이 동작을 명시합니다. 공간 전환·새로고침에는 해제하고 같은 공간 테마 전환에는 유지합니다. 문구·빈 바로가기 기본 여백도 줄입니다.
 
 기준·검증·자가 리뷰는 [SCRUM-56 기록](../docs/reviews/scrum56-self-review.md)을 참고하세요.

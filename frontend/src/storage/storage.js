@@ -34,6 +34,9 @@ function validateData(data) {
         } else normalized[field].push(validateProductivityItem(field, item))
       }
     }
+    // 선택은 편의용 화면 정보다. 손상되거나 다른 공간을 가리키면 선택만 버린다.
+    // 원본 space는 변경하지 않으며, 콘텐츠 구조 오류는 위 검증에서 계속 차단한다.
+    if (space.selectedMemoId !== undefined && (typeof space.selectedMemoId !== 'string' || !space.memos.some((memo) => memo.id === space.selectedMemoId))) delete normalized.selectedMemoId
     spaces.push(normalized)
   }
   // layout은 선택 항목이라 기존 version 1 데이터도 그대로 읽힌다.
