@@ -144,7 +144,7 @@ export default function App() {
         }} />,
       clock: <Clock />,
       calendar: <Calendar key={activeSpace.id} todayKey={todayKey} selectedDate={selectedDate}
-        onSelectDate={(date) => setDateFilter({ spaceId: activeSpace.id, date })} onClearDate={() => setDateFilter(null)} />,
+        onSelectDate={(date) => setDateFilter({ spaceId: activeSpace.id, date })} />,
       dday: <DdayWidget ddays={ddaysOf(data)} todayKey={todayKey}
         onAdd={(fields) => commit((current) => addDday(current, fields))}
         onUpdate={(id, fields) => commit((current) => updateDday(current, id, fields))}

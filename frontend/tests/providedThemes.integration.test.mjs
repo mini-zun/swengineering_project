@@ -833,7 +833,7 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       const other = days.find((node) => node.querySelector('time').dateTime.slice(0, 7) === today.slice(0, 7) && node.querySelector('time').dateTime !== today)
       const otherDate = other.querySelector('time').dateTime
       await click(other)
-      assert.match(q('.calendar-selection').textContent, new RegExp(otherDate))
+      assert.match(q('.sc-date-filter').textContent, new RegExp(otherDate))
       assert.match(q('.sc-todos .sc-empty small').textContent, /전체 날짜 보기/)
       assert.equal(q('.calendar-today-button').disabled, false)
       assert.equal(q('.calendar-today-button').getAttribute('aria-label'), '오늘 날짜의 할 일 보기')
@@ -870,11 +870,6 @@ test('제공 테마 실제 App 통합 (모의 DOM)', async (t) => {
       clearTodo.focus()
       await click(clearTodo)
       assert.ok(window.document.activeElement === q('.sc-segmented button[aria-pressed="true"]'), '날짜 해제 뒤 완료 필터로 초점 복귀')
-      await click(q('.calendar-week-select[aria-label*="오늘"]'))
-      const clearCalendar = button('전체 날짜 보기', q('.calendar-selection'))
-      clearCalendar.focus()
-      await click(clearCalendar)
-      assert.ok(window.document.activeElement === q('.calendar'), '날짜 해제 뒤 달력으로 초점 복귀')
       assert.equal(window.document.querySelector('.sc-date-filter'), null)
     })
 

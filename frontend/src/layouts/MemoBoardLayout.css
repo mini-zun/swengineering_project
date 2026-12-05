@@ -68,9 +68,13 @@
 .memo-board-layout .mb-week-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 30px; align-items: start; margin-top: 36px; }
 .memo-board-layout .widget-calendar { --widget-default-width: 100%; padding: 14px 18px 4px; background: #f5f1dc; border-radius: 1px; }
 .memo-board-layout .calendar { --calendar-today-bg: #ede1c3; --calendar-today-fg: #70432e; --calendar-radius: 50%; --calendar-accent: #8b4e3c; }
-.memo-board-layout .calendar--week { flex-direction: row; align-items: center; }
+.memo-board-layout .calendar--week { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.memo-board-layout .calendar--month { flex-direction: column; align-items: stretch; }
+.memo-board-layout .calendar--month .calendar-heading { flex: 0 0 auto; }
+.memo-board-layout .calendar-card { min-width: 0; width: 100%; border-radius: 2px; }
 .memo-board-layout .calendar-heading { flex: 0 0 64px; font-size: 13px; }
-.memo-board-layout .calendar-week { flex: 1; min-width: 0; }
+/* 두 자리 날짜(일 29)가 줄바꿈되지 않도록 칸 폭을 확보하고, 부족하면 다음 줄로 내린다. */
+.memo-board-layout .calendar-week { flex: 1 1 340px; min-width: min(100%, 340px); }
 .memo-board-layout .calendar-week-day.is-today time { outline: 1px solid #975b42; }
 .memo-board-layout .widget-quote { --widget-default-width: 100%; margin: 0; background: #dfbfa9; border-radius: 1px; padding: 20px 18px 4px; }
 .memo-board-layout .widget-quote .quote-card { margin: 0; max-width: none; }
