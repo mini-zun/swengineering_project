@@ -13,7 +13,7 @@ test('포스트잇은 기존 5개 테마를 보존하며 공통 슬롯·시계·
     server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
   try {
     const { THEME_RENDERERS, AVAILABLE_THEME_IDS } = await server.ssrLoadModule('/src/themes/renderers.js')
-    assert.deepEqual([...AVAILABLE_THEME_IDS].sort(), ['basic', 'emotional', 'memo-board', 'postit-board', 'retro-desktop', 'sidebar-cork'])
+    assert.deepEqual([...AVAILABLE_THEME_IDS].sort(), ['basic', 'custom', 'emotional', 'memo-board', 'postit-board', 'retro-desktop', 'sidebar-cork'])
     const data = createDefaultData()
     const options = themeOptions(setSpaceTheme(data, data.activeSpaceId, 'postit-board'), data.activeSpaceId, AVAILABLE_THEME_IDS)
     assert.equal(options.displayedId, 'postit-board')
