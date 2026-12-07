@@ -22,7 +22,9 @@
 [data-widget-region][data-region-over="true"] { outline: 3px dashed var(--color-accent); outline-offset: 3px; }
 .resizable-widget[hidden] { display: none; }
 .resizable-widget[data-editable="true"] { outline: 1px dashed var(--color-border-strong); outline-offset: 2px; }
-.widget-move-handle { position: absolute; z-index: 3; top: 3px; right: 3px; touch-action: none; cursor: grab; font-size: 11px; padding: 2px 6px; color: var(--color-text); background: var(--color-surface); border-color: var(--color-border-strong); }
+/* 이동 손잡이의 글자 선택을 막고 위젯 드래그는 유지한다. */
+.widget-move-handle { position: absolute; z-index: 3; top: 3px; right: 3px; touch-action: none; cursor: grab; font-size: 11px; padding: 2px 6px; color: var(--color-text); background: var(--color-surface); border-color: var(--color-border-strong); -webkit-user-select: none; user-select: none; }
+.widget-move-handle:active { cursor: grabbing; }
 .resizable-widget[data-editable="true"] > .widget-content { padding-top: 28px; }
 .resizable-widget > .widget-content[inert] { user-select: none; }
 /* 메모의 네이티브 textarea 크기 조절도 일반 모드에서 차단한다. */
