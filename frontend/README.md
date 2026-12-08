@@ -2,6 +2,16 @@
 
 React 19 + Vite 8 + JavaScript 프로젝트입니다. npm과 기존 package-lock.json을 사용합니다.
 
+## Start 파비콘 (#57)
+
+브라우저 창과 포스트잇을 조합한 로고의 심볼을 사용합니다. 글자를 제외하고 바깥 배경을 투명하게 처리했으며, 창 내부의 밝은 색은 유지했습니다.
+
+- `public/start-icon.png`: 재사용용 512×512 PNG 원본.
+- `public/favicon.png`: 브라우저 탭용 32×32 PNG.
+- `public/favicon.ico`: 16×16·32×32 프레임을 포함한 호환용 ICO.
+
+`index.html`에서 PNG·ICO를 참조하며 Vite가 `public/`의 파일을 빌드 결과 루트로 복사합니다. SVG로 변환한 파일은 아닙니다. 아이콘 교체 후 이전 아이콘이 보이면 새 탭이나 강력 새로고침으로 확인하세요. 제작·검증 범위는 [검증 기록](../docs/test-results.md#start-favicon-57)에 있습니다.
+
 ## 2026-11-29 요구사항 변경 목표
 
 [통합 요구사항 명세서](../docs/requirements.md)에 FR-01~20과 이번 개선 사항을 정리했습니다. 아래 내용은 목표이며 이 README의 기존 구현 기록이나 기능 코드를 변경 완료했다는 의미가 아닙니다.
